@@ -10,8 +10,8 @@ interface SavedItem {
     category: 'Event' | 'Academic' | 'General' | 'Service';
     image: string | null;
     link: string;
-    date?: string;           // Needed for urgency logic
-    event_date?: string | null; // Needed for urgency logic
+    date?: string;
+    event_date?: string | null;
     start_time?: string | null;
     is_pinned?: boolean;
 }
@@ -21,7 +21,24 @@ interface ClientSavedProps {
     user?: { name: string };
 }
 
-// ============ URGENCY HEATMAP LOGIC (Simplified for Lists) ============
+// ============ TAB CONFIG ============
+type TabKey = 'All' | 'Event' | 'Academic' | 'Service' | 'General';
+
+interface TabDef {
+    key: TabKey;
+    label: string;
+    icon: string;
+}
+
+const TABS: TabDef[] = [
+    { key: 'All',      label: 'All',      icon: 'fa-solid fa-layer-group' },
+    { key: 'Event',    label: 'Events',   icon: 'fa-regular fa-calendar' },
+    { key: 'Academic', label: 'Academic', icon: 'fa-solid fa-graduation-cap' },
+    { key: 'Service',  label: 'Services', icon: 'fa-solid fa-hand-holding-heart' },
+    { key: 'General',  label: 'General',  icon: 'fa-regular fa-newspaper' },
+];
+
+// ============ URGENCY HEATMAP LOGIC ============
 type UrgencyLevel = 'urgent' | 'soon' | 'info' | 'good_news' | 'pinned' | 'default';
 
 interface UrgencyTheme {
@@ -124,17 +141,56 @@ function getUrgencyTheme(item: SavedItem): UrgencyTheme {
 export default function ClientSaved({
     savedItems = [],
 }: ClientSavedProps) {
-    const [activeTab, setActiveTab] = useState<'All' | 'Events'>('All');
+    const [activeTab, setActiveTab] = useState<TabKey>('All');
     const [items, setItems] = useState<SavedItem[]>(savedItems);
 
-    const filteredItems = items.filter(item => activeTab === 'All' || item.category === 'Event');
+    // ============ REMOVE PERMISSION STATE ============
+    const [pendingRemove, setPendingRemove] = useState<SavedItem | null>(null);
+    const [isRemoving, setIsRemoving] = useState(false);
 
-    const handleRemove = (e: React.MouseEvent, id: number) => {
-        e.preventDefault();
-        setItems(items.filter(item => item.id !== id));
-        router.delete(`/client/saved/${id}`, { preserveScroll: true, showProgress: false });
+    const filteredItems = items.filter(
+        (item) => activeTab === 'All' || item.category === activeTab
+    );
+
+    // Counts per tab
+    const counts = {
+        All: items.length,
+        Event: items.filter((i) => i.category === 'Event').length,
+        Academic: items.filter((i) => i.category === 'Academic').length,
+        Service: items.filter((i) => i.category === 'Service').length,
+        General: items.filter((i) => i.category === 'General').length,
     };
 
+    // Step 1: Ask for permission
+    const requestRemove = (e: React.MouseEvent, item: SavedItem) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setPendingRemove(item);
+    };
+
+    // Step 2: Cancel
+    const cancelRemove = () => {
+        setPendingRemove(null);
+    };
+
+    // Step 3: Confirm removal
+    const confirmRemove = () => {
+        if (!pendingRemove || isRemoving) return;
+        const id = pendingRemove.id;
+        setIsRemoving(true);
+
+        // Optimistic UI update
+        setItems((prev) => prev.filter((item) => item.id !== id));
+
+        router.delete(`/client/saved/${id}`, {
+            preserveScroll: true,
+            showProgress: false,
+            onFinish: () => {
+                setIsRemoving(false);
+                setPendingRemove(null);
+            },
+        });
+    };
 
     return (
         <>
@@ -143,7 +199,7 @@ export default function ClientSaved({
             <style>{`
                 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
                 @keyframes slideUpText { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-                @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+                @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
                 @keyframes pulse-urgent { 
                     0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.2); } 
                     50% { opacity: 0.9; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0); } 
@@ -151,9 +207,12 @@ export default function ClientSaved({
                 
                 .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
                 .animate-slide-up { animation: slideUpText 0.5s ease-out forwards; }
-                .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+                .animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .animate-pulse-urgent { animation: pulse-urgent 2.5s ease-in-out infinite; }
 
+                /* Hide scrollbar for the tab strip but keep it scrollable on mobile */
+                .tabs-scroll::-webkit-scrollbar { display: none; }
+                .tabs-scroll { -ms-overflow-style: none; scrollbar-width: none; }
             `}</style>
 
             <div className="font-sans text-slate-800 bg-slate-50 antialiased h-screen flex overflow-hidden relative">
@@ -185,25 +244,36 @@ export default function ClientSaved({
                                     </p>
                                 </div>
                                 
-                                <div className="flex w-fit rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
-                                    <button 
-                                        onClick={() => setActiveTab('All')}
-                                        aria-pressed={activeTab === 'All'}
-                                        className={`rounded-md px-5 py-1.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                                            activeTab === 'All' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-700'
-                                        }`}
-                                    >
-                                        All
-                                    </button>
-                                    <button 
-                                        onClick={() => setActiveTab('Events')}
-                                        aria-pressed={activeTab === 'Events'}
-                                        className={`rounded-md px-5 py-1.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                                            activeTab === 'Events' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-700'
-                                        }`}
-                                    >
-                                        Events
-                                    </button>
+                                {/* TAB STRIP */}
+                                <div className="tabs-scroll -mx-1 flex w-full gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1 shadow-sm sm:w-fit sm:mx-0">
+                                    {TABS.map((tab) => {
+                                        const isActive = activeTab === tab.key;
+                                        const count = counts[tab.key];
+                                        return (
+                                            <button
+                                                key={tab.key}
+                                                onClick={() => setActiveTab(tab.key)}
+                                                aria-pressed={isActive}
+                                                className={`flex shrink-0 items-center gap-2 rounded-md px-4 py-1.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                                                    isActive
+                                                        ? 'bg-slate-100 text-slate-900'
+                                                        : 'text-slate-500 hover:text-slate-700'
+                                                }`}
+                                            >
+                                                <i className={`${tab.icon} text-xs opacity-70`} aria-hidden="true"></i>
+                                                <span>{tab.label}</span>
+                                                <span
+                                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
+                                                        isActive
+                                                            ? 'bg-white text-slate-700'
+                                                            : 'bg-slate-100 text-slate-500'
+                                                    }`}
+                                                >
+                                                    {count}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -213,10 +283,23 @@ export default function ClientSaved({
                                     <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-50">
                                         <i className="fa-regular fa-bookmark text-2xl text-slate-300" aria-hidden="true"></i>
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-800">Nothing else saved</h3>
+                                    <h3 className="text-lg font-bold text-slate-800">
+                                        {activeTab === 'All'
+                                            ? 'Nothing else saved'
+                                            : `No ${activeTab === 'Event' ? 'events' : activeTab.toLowerCase() + ' items'} saved`}
+                                    </h3>
                                     <p className="mt-2 text-center text-base text-slate-500">
                                         Tap <i className="fa-regular fa-bookmark mx-1 inline-block align-middle text-slate-400" aria-hidden="true"></i> on any announcement to keep it here.
                                     </p>
+                                    {activeTab !== 'All' && (
+                                        <button
+                                            onClick={() => setActiveTab('All')}
+                                            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200"
+                                        >
+                                            <i className="fa-solid fa-arrow-left text-xs"></i>
+                                            Show all saved items
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm animate-fade-in">
@@ -244,6 +327,10 @@ export default function ClientSaved({
                                                     <img src={item.image} alt="" className="h-full w-full object-cover" />
                                                 ) : item.category === 'Event' ? (
                                                     <i className="fa-regular fa-calendar text-2xl text-slate-300"></i>
+                                                ) : item.category === 'Academic' ? (
+                                                    <i className="fa-solid fa-graduation-cap text-2xl text-slate-300"></i>
+                                                ) : item.category === 'Service' ? (
+                                                    <i className="fa-solid fa-hand-holding-heart text-2xl text-slate-300"></i>
                                                 ) : (
                                                     <i className="fa-regular fa-newspaper text-2xl text-slate-300"></i>
                                                 )}
@@ -269,9 +356,9 @@ export default function ClientSaved({
                                                 </p>
                                             </div>
 
-                                            {/* Remove Action (Rule: Text link style) */}
+                                            {/* Remove Action (opens permission modal) */}
                                             <button 
-                                                onClick={(e) => handleRemove(e, item.id)}
+                                                onClick={(e) => requestRemove(e, item)}
                                                 className="absolute right-4 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-sm font-bold text-slate-400 transition-colors hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 z-10"
                                                 aria-label={`Remove ${item.title} from saved`}
                                             >
@@ -284,6 +371,84 @@ export default function ClientSaved({
                         </div>
                     </main>
                 </div>
+
+                {/* ============ REMOVE CONFIRMATION MODAL (Permission) ============ */}
+                {pendingRemove && (
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm animate-fade-in"
+                        onClick={cancelRemove}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="remove-modal-title"
+                    >
+                        <div
+                            className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl animate-pop-in"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {/* Icon Header */}
+                            <div className="flex flex-col items-center px-6 pt-8 text-center">
+                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
+                                    <i className="fa-regular fa-bookmark text-2xl text-red-500" aria-hidden="true"></i>
+                                </div>
+                                <h3 id="remove-modal-title" className="text-lg font-extrabold text-slate-900">
+                                    Remove from saved?
+                                </h3>
+                                <p className="mt-2 text-sm text-slate-500">
+                                    This item will be removed from your saved list. You can save it again anytime from the announcement page.
+                                </p>
+                            </div>
+
+                            {/* Item Preview */}
+                            <div className="mx-6 mt-5 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                                    {pendingRemove.image ? (
+                                        <img src={pendingRemove.image} alt="" className="h-full w-full object-cover" />
+                                    ) : (
+                                        <i className="fa-regular fa-newspaper text-slate-400"></i>
+                                    )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-slate-800">
+                                        {pendingRemove.title}
+                                    </p>
+                                    <p className="truncate text-xs font-medium text-slate-500">
+                                        {pendingRemove.subtitle}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex flex-col-reverse gap-2 p-6 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={cancelRemove}
+                                    disabled={isRemoving}
+                                    className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={confirmRemove}
+                                    disabled={isRemoving}
+                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {isRemoving ? (
+                                        <>
+                                            <i className="fa-solid fa-circle-notch fa-spin"></i>
+                                            Removing…
+                                        </>
+                                    ) : (
+                                        <>
+                                            <i className="fa-solid fa-trash-can"></i>
+                                            Yes, remove
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </>
     );

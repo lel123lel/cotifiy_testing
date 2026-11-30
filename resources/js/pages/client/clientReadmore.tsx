@@ -26,7 +26,6 @@ interface Announcement {
     is_urgent?: boolean;
     is_read?: boolean;
     attachments?: { name: string; url: string; size: string }[] | null;
-    // Add albums for the Event Gallery
     albums?: {
         id: number;
         name: string;
@@ -51,6 +50,78 @@ interface ClientReadMoreProps {
     announcement: Announcement;
     messages: DiscussionMessage[];
 }
+
+/* ============================================================
+   THEME SYSTEM  (eye-friendly, low-saturation palettes)
+   ============================================================ */
+type ThemeKey = 'default' | 'ocean' | 'sunset' | 'forest' | 'royal' | 'mono';
+
+interface ThemePreset {
+    key: ThemeKey;
+    label: string;
+    spine: string;      // tailwind gradient classes (from-... to-...)
+    accent: string;     // badge/button background
+    accentText: string; // badge/button text
+    ring: string;       // focus ring
+    swatch: string;     // picker dot
+}
+
+const THEMES: ThemePreset[] = [
+    {
+        key: 'default',
+        label: 'Category',
+        spine: '', // falls back to category spine
+        accent: 'bg-white/15',
+        accentText: 'text-white',
+        ring: 'ring-white/40',
+        swatch: 'bg-gradient-to-br from-slate-300 to-slate-500',
+    },
+    {
+        key: 'ocean',
+        label: 'Ocean',
+        spine: 'from-teal-400 to-blue-400',
+        accent: 'bg-teal-400/15',
+        accentText: 'text-teal-50',
+        ring: 'ring-teal-200/50',
+        swatch: 'bg-gradient-to-br from-teal-300 to-blue-400',
+    },
+    {
+        key: 'sunset',
+        label: 'Sunset',
+        spine: 'from-orange-300 to-rose-400',
+        accent: 'bg-orange-300/15',
+        accentText: 'text-orange-50',
+        ring: 'ring-orange-200/50',
+        swatch: 'bg-gradient-to-br from-orange-200 to-rose-400',
+    },
+    {
+        key: 'forest',
+        label: 'Forest',
+        spine: 'from-emerald-400 to-lime-600',
+        accent: 'bg-emerald-400/15',
+        accentText: 'text-emerald-50',
+        ring: 'ring-emerald-200/50',
+        swatch: 'bg-gradient-to-br from-emerald-300 to-lime-500',
+    },
+    {
+        key: 'royal',
+        label: 'Royal',
+        spine: 'from-indigo-400 to-purple-400',
+        accent: 'bg-indigo-400/15',
+        accentText: 'text-indigo-50',
+        ring: 'ring-indigo-200/50',
+        swatch: 'bg-gradient-to-br from-indigo-300 to-purple-400',
+    },
+    {
+        key: 'mono',
+        label: 'Mono',
+        spine: 'from-stone-500 to-stone-700',
+        accent: 'bg-stone-400/15',
+        accentText: 'text-stone-50',
+        ring: 'ring-stone-200/40',
+        swatch: 'bg-gradient-to-br from-stone-400 to-stone-600',
+    },
+];
 
 export default function ClientReadMore({
     announcement,
@@ -78,6 +149,21 @@ export default function ClientReadMore({
     // Mark-as-read state
     const [hasMarkedRead, setHasMarkedRead] = useState(announcement.is_read ?? false);
     const [readBusy, setReadBusy] = useState(false);
+
+    // Theme state (persisted)
+    const [themeKey, setThemeKey] = useState<ThemeKey>(() => {
+        if (typeof window === 'undefined') return 'default';
+        const saved = window.localStorage.getItem('announcement-theme');
+        return (saved as ThemeKey) || 'default';
+    });
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('announcement-theme', themeKey);
+        }
+    }, [themeKey]);
+
+    const activeTheme = THEMES.find((t) => t.key === themeKey) ?? THEMES[0];
 
     // Modals
     const [isImageZoomed, setIsImageZoomed] = useState(false);
@@ -210,12 +296,13 @@ export default function ClientReadMore({
         }
     };
 
+    // Softened category spines (lower saturation, mid-lightness stops)
     const getCategorySpine = (cat: string) => {
         switch (cat) {
-            case 'Academic': return 'from-blue-500 to-indigo-500';
-            case 'Event': return 'from-emerald-500 to-teal-500';
-            case 'Service': return 'from-purple-500 to-fuchsia-500';
-            default: return 'from-slate-500 to-slate-400';
+            case 'Academic': return 'from-blue-400 to-indigo-400';
+            case 'Event': return 'from-emerald-400 to-teal-400';
+            case 'Service': return 'from-purple-400 to-fuchsia-400';
+            default: return 'from-slate-400 to-slate-500';
         }
     };
 
@@ -248,6 +335,12 @@ export default function ClientReadMore({
         announcement.category === 'Event' && announcement.event_date;
 
     const referenceNo = `COT-${String(announcement.id).padStart(4, '0')}-${new Date(announcement.date).getFullYear()}`;
+
+    // Resolved theme spine (falls back to category when theme is "default")
+    const heroSpine =
+        themeKey === 'default'
+            ? getCategorySpine(announcement.category)
+            : activeTheme.spine;
 
     return (
         <>
@@ -300,7 +393,7 @@ export default function ClientReadMore({
                         {/* READING PROGRESS BAR */}
                         <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-100">
                             <div
-                                className={`h-full bg-gradient-to-r ${getCategorySpine(announcement.category)} transition-all duration-150 ease-out`}
+                                className={`h-full bg-gradient-to-r ${heroSpine} transition-all duration-150 ease-out`}
                                 style={{ width: `${readProgress}%` }}
                             />
                         </div>
@@ -343,11 +436,11 @@ export default function ClientReadMore({
                                                         className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-40 hero-backdrop"
                                                     />
                                                     <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-slate-900/60" />
-                                                    <div className={`absolute inset-0 bg-gradient-to-tr ${getCategorySpine(announcement.category)} opacity-10 mix-blend-overlay`} />
+                                                    <div className={`absolute inset-0 bg-gradient-to-tr ${heroSpine} opacity-10 mix-blend-overlay`} />
                                                 </>
                                             )}
                                             {!announcement.image && (
-                                                <div className={`absolute inset-0 bg-gradient-to-br ${getCategorySpine(announcement.category)} opacity-90`} />
+                                                <div className={`absolute inset-0 bg-gradient-to-br ${heroSpine} opacity-85`} />
                                             )}
 
                                             <div className="relative px-6 pt-12 pb-14 sm:px-10 sm:pt-16 sm:pb-20">
@@ -356,19 +449,43 @@ export default function ClientReadMore({
                                                         {categoryLabel(announcement.category)}
                                                     </span>
                                                     {announcement.is_urgent && (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-lg shadow-red-950/30">
+                                                        <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest ${activeTheme.accent} ${activeTheme.accentText} shadow-lg shadow-black/20`}>
                                                             <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                                                             Urgent announcement
                                                         </span>
                                                     )}
                                                     {announcement.is_new && (
-                                                        <span className="rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-950">
+                                                        <span className="rounded-full bg-amber-300 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-950">
                                                             New
                                                         </span>
                                                     )}
                                                     <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-mono font-bold tracking-widest text-white/80 backdrop-blur-sm">
                                                         {referenceNo}
                                                     </span>
+                                                </div>
+
+                                                {/* ============ THEME PICKER ============ */}
+                                                <div className="mt-4 flex items-center gap-3">
+                                                    <span className="text-[10px] font-bold uppercase tracking-widest text-white/50">
+                                                        Theme
+                                                    </span>
+                                                    <div className="flex items-center gap-1.5 rounded-full bg-white/10 p-1 backdrop-blur-sm">
+                                                        {THEMES.map((t) => (
+                                                            <button
+                                                                key={t.key}
+                                                                type="button"
+                                                                onClick={() => setThemeKey(t.key)}
+                                                                title={t.label}
+                                                                aria-label={`Apply ${t.label} theme`}
+                                                                aria-pressed={themeKey === t.key}
+                                                                className={`h-6 w-6 rounded-full ${t.swatch} transition-all ${
+                                                                    themeKey === t.key
+                                                                        ? 'ring-2 ring-white scale-110'
+                                                                        : 'opacity-70 hover:opacity-100 hover:scale-105'
+                                                                }`}
+                                                            />
+                                                        ))}
+                                                    </div>
                                                 </div>
 
                                                 <h1 className="mt-5 text-3xl font-black leading-tight text-white drop-shadow-lg sm:text-4xl lg:text-5xl">
@@ -409,7 +526,7 @@ export default function ClientReadMore({
                                                         type="button"
                                                         onClick={handleToggleSaved}
                                                         aria-pressed={isSaved}
-                                                        className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-slate-900 ${
+                                                        className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 ${activeTheme.ring} focus:ring-offset-2 focus:ring-offset-slate-900 ${
                                                             isSaved
                                                                 ? 'bg-white/20 text-white backdrop-blur-sm hover:bg-white/30'
                                                                 : 'bg-white text-slate-900 shadow-lg hover:bg-white/90'
@@ -425,7 +542,7 @@ export default function ClientReadMore({
                                                             onClick={handleMarkRead}
                                                             disabled={!isLoggedIn || readBusy || hasMarkedRead}
                                                             aria-pressed={hasMarkedRead}
-                                                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60 ${
+                                                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 ${activeTheme.ring} focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60 ${
                                                                 hasMarkedRead
                                                                     ? 'bg-emerald-500 text-white shadow-lg'
                                                                     : 'bg-white/20 text-white backdrop-blur-sm border border-white/30 hover:bg-white/30'
