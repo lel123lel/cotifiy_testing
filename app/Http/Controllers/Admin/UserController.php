@@ -63,7 +63,22 @@ class UserController extends Controller
             ],
             'users' => User::query()
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'studentId', 'course', 'year_level', 'created_at']),
+                ->get(['id', 'name', 'email', 'studentId', 'course', 'year_level', 'created_at', 'student_id_front_image_path', 'student_id_back_image_path'])
+                ->map(fn (User $user) => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'studentId' => $user->studentId,
+                    'course' => $user->course,
+                    'year_level' => $user->year_level,
+                    'created_at' => $user->created_at,
+                    'idFrontImageUrl' => $user->student_id_front_image_path
+                        ? route('admin.users.student-id-image', [$user, 'front'])
+                        : null,
+                    'idBackImageUrl' => $user->student_id_back_image_path
+                        ? route('admin.users.student-id-image', [$user, 'back'])
+                        : null,
+                ]),
             'adminUsers' => AdminUser::query()
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'created_at']),

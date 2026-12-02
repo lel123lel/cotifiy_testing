@@ -90,7 +90,8 @@ export default function StaffAnnouncements({
     );
     const [isDeletingAnnouncement, setIsDeletingAnnouncement] = useState(false);
     const [selectedImageName, setSelectedImageName] = useState('');
-    const [selectedAttachmentNames, setSelectedAttachmentNames] = useState<string[]>([]);
+    const [selectedAttachmentFiles, setSelectedAttachmentFiles] = useState<File[]>([]);
+    const attachmentsInputRef = useRef<HTMLInputElement>(null);
     const [removedAttachmentPaths, setRemovedAttachmentPaths] = useState<string[]>([]);
     const [galleryEnabled, setGalleryEnabled] = useState(false);
     const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -99,6 +100,7 @@ export default function StaffAnnouncements({
 
     // Editor State
     const [selectedCategory, setSelectedCategory] = useState('Academic');
+    const [eventDateRange, setEventDateRange] = useState({ startDate: '', endDate: '' });
     const [isUrgent, setIsUrgent] = useState(false);
     const [urgentDays, setUrgentDays] = useState(1);
     const [isDepartmentOnly, setIsDepartmentOnly] = useState(false);
@@ -118,6 +120,37 @@ export default function StaffAnnouncements({
     const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
     const panelBase = '/staff';
     const statusInputRef = useRef<HTMLInputElement>(null);
+
+    const syncSelectedAttachmentFiles = (files: File[]) => {
+        const input = attachmentsInputRef.current;
+        if (input) {
+            if (files.length === 0) {
+                input.value = '';
+            } else {
+                const transfer = new DataTransfer();
+                files.forEach((file) => transfer.items.add(file));
+                input.files = transfer.files;
+            }
+        }
+        setSelectedAttachmentFiles(files);
+    };
+
+    const appendSelectedAttachmentFiles = (files: FileList | null) => {
+        const nextFiles = [...selectedAttachmentFiles];
+        Array.from(files ?? []).forEach((file) => {
+            const alreadySelected = nextFiles.some((selectedFile) => (
+                selectedFile.name === file.name
+                && selectedFile.size === file.size
+                && selectedFile.lastModified === file.lastModified
+            ));
+            if (!alreadySelected) nextFiles.push(file);
+        });
+        syncSelectedAttachmentFiles(nextFiles);
+    };
+
+    const removeSelectedAttachmentFile = (index: number) => {
+        syncSelectedAttachmentFiles(selectedAttachmentFiles.filter((_, fileIndex) => fileIndex !== index));
+    };
     const filterDropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -218,11 +251,15 @@ export default function StaffAnnouncements({
     const openEditor = (announcement: Announcement | null = null) => {
         setEditingAnnouncement(announcement);
         setSelectedCategory(announcement?.category || 'Academic');
+        setEventDateRange({
+            startDate: announcement?.event_date ?? '',
+            endDate: announcement?.event_end_date ?? announcement?.event_date ?? '',
+        });
         setIsUrgent(announcement?.is_urgent ?? false);
         setUrgentDays(announcement?.urgent_days ?? 1);
         setIsDepartmentOnly(announcement ? announcement.target_department != null : canRestrictDepartment);
         setSelectedImageName('');
-        setSelectedAttachmentNames([]);
+        syncSelectedAttachmentFiles([]);
         setRemovedAttachmentPaths([]);
         setGalleryEnabled(announcement?.gallery_enabled ?? false);
         setIsEditorOpen(true);
@@ -742,6 +779,79 @@ export default function StaffAnnouncements({
                                                     />
                                                 </label>
                                                 {errors.image && <p className="mt-1 text-xs font-bold text-red-600">{errors.image}</p>}
+                                                {(selectedImageName || editingAnnouncement?.image_url) && (
+                                                    <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">
+                                                        {selectedImageName ? 'Cover image selected and ready to upload.' : 'Cover image already uploaded.'}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                                <label htmlFor="attachments" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                                                    Downloadable documents
+                                                </label>
+                                                <p className="mb-2 text-xs text-slate-500">
+                                                    Uploaded files appear under Attachments on the announcement page after publishing.
+                                                </p>
+                                                <input
+                                                    ref={attachmentsInputRef}
+                                                    id="attachments"
+                                                    type="file"
+                                                    name="attachments[]"
+                                                    multiple
+                                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
+                                                    onChange={(event) => appendSelectedAttachmentFiles(event.currentTarget.files)}
+                                                    className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                                <p className="mt-1 text-[10px] text-slate-500">Add documents one or more at a time · PDF, Office, OpenDocument, TXT or CSV · up to 10 files, 10 MB each</p>
+                                                {selectedAttachmentFiles.length > 0 && (
+                                                    <>
+                                                        <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">
+                                                            {selectedAttachmentFiles.length} document{selectedAttachmentFiles.length === 1 ? '' : 's'} selected for upload.
+                                                        </p>
+                                                        <ul className="mt-1 space-y-1">
+                                                            {selectedAttachmentFiles.map((file, index) => (
+                                                                <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center justify-between gap-3 text-xs">
+                                                                    <span className="min-w-0 break-all font-medium text-slate-700">{file.name}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeSelectedAttachmentFile(index)}
+                                                                        aria-label={`Remove ${file.name} from upload`}
+                                                                        className="shrink-0 font-bold text-rose-600 hover:text-rose-800"
+                                                                    >
+                                                                        Remove
+                                                                    </button>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </>
+                                                )}
+                                                {editingAnnouncement?.attachments?.some(({ path }) => !removedAttachmentPaths.includes(path)) && (
+                                                    <p className="mt-3 text-xs font-semibold text-slate-600">Currently uploaded:</p>
+                                                )}
+                                                {editingAnnouncement?.attachments?.filter(({ path }) => !removedAttachmentPaths.includes(path)).map((attachment) => (
+                                                    <div key={attachment.path} className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                                        <a href={attachment.url} target="_blank" rel="noreferrer" className="min-w-0 break-all text-xs font-semibold text-blue-700 hover:underline">
+                                                            {attachment.name}
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setRemovedAttachmentPaths((paths) => [...paths, attachment.path])}
+                                                            className="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                                {removedAttachmentPaths.map((path) => (
+                                                    <input key={path} type="hidden" name="remove_attachments[]" value={path} />
+                                                ))}
+                                                {errors.attachments && <p className="mt-1 text-xs font-bold text-red-600">{errors.attachments}</p>}
+                                                {Object.entries(errors)
+                                                    .filter(([key]) => key.startsWith('attachments.'))
+                                                    .map(([key, error]) => (
+                                                        <p key={key} className="mt-1 text-xs font-bold text-red-600">{error}</p>
+                                                    ))}
                                             </div>
 
                                         </div>
@@ -786,6 +896,88 @@ export default function StaffAnnouncements({
                                                 />
                                                 {errors.posted_by && <p className="mt-1 text-xs font-bold text-red-600">{errors.posted_by}</p>}
                                             </div>
+
+                                            {selectedCategory === 'Event' && (
+                                                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+                                                    <div role="group" aria-labelledby="staff-event-date-range-label">
+                                                        <h4 id="staff-event-date-range-label" className="text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
+                                                            Event date range <span className="text-rose-500">*</span>
+                                                        </h4>
+                                                        <p className="mt-1 mb-3 text-xs text-slate-500">
+                                                            Select a start date, then an end date.
+                                                        </p>
+                                                        <input type="hidden" name="event_date" value={eventDateRange.startDate} />
+                                                        <input type="hidden" name="event_end_date" value={eventDateRange.endDate} />
+                                                        <div className="rounded-lg border border-slate-200 bg-white p-3">
+                                                            <AnnouncementDateRangePicker
+                                                                startDate={eventDateRange.startDate}
+                                                                endDate={eventDateRange.endDate}
+                                                                onChange={(startDate, endDate) => setEventDateRange({ startDate, endDate })}
+                                                            />
+                                                        </div>
+                                                        {errors.event_date && <p className="mt-1 text-xs font-bold text-red-600">{errors.event_date}</p>}
+                                                        {errors.event_end_date && <p className="mt-1 text-xs font-bold text-red-600">{errors.event_end_date}</p>}
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label htmlFor="start_time" className="block text-xs font-bold text-slate-700 mb-1">Start time</label>
+                                                            <input
+                                                                id="start_time"
+                                                                type="time"
+                                                                name="start_time"
+                                                                defaultValue={editingAnnouncement?.start_time?.slice(0, 5) ?? ''}
+                                                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                                            />
+                                                            {errors.start_time && <p className="mt-1 text-xs font-bold text-red-600">{errors.start_time}</p>}
+                                                        </div>
+                                                        <div>
+                                                            <label htmlFor="end_time" className="block text-xs font-bold text-slate-700 mb-1">End time</label>
+                                                            <input
+                                                                id="end_time"
+                                                                type="time"
+                                                                name="end_time"
+                                                                defaultValue={editingAnnouncement?.end_time?.slice(0, 5) ?? ''}
+                                                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                                            />
+                                                            {errors.end_time && <p className="mt-1 text-xs font-bold text-red-600">{errors.end_time}</p>}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label htmlFor="location" className="block text-xs font-bold text-slate-700 mb-1">
+                                                            Location <span className="font-normal text-slate-500">(optional)</span>
+                                                        </label>
+                                                        <input
+                                                            id="location"
+                                                            type="text"
+                                                            name="location"
+                                                            defaultValue={editingAnnouncement?.location ?? ''}
+                                                            maxLength={255}
+                                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                                        />
+                                                        {errors.location && <p className="mt-1 text-xs font-bold text-red-600">{errors.location}</p>}
+                                                    </div>
+                                                    <div className="border-t border-slate-100 pt-3">
+                                                        <input type="hidden" name="gallery_enabled" value="0" />
+                                                        <label className="flex items-start gap-2 text-sm font-bold text-slate-800">
+                                                            <input
+                                                                type="checkbox"
+                                                                name="gallery_enabled"
+                                                                value="1"
+                                                                checked={galleryEnabled}
+                                                                onChange={(event) => {
+                                                                    setGalleryEnabled(event.currentTarget.checked);
+                                                                }}
+                                                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                            />
+                                                            <span>Enable event gallery</span>
+                                                        </label>
+                                                        <p className="mt-1 text-xs text-slate-500">
+                                                            Let clients view photos from this event on the announcement page.
+                                                        </p>
+                                                        {errors.gallery_enabled && <p className="mt-1 text-xs font-bold text-red-600">{errors.gallery_enabled}</p>}
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {canSetDepartmentAudience ? (
                                                 <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
@@ -871,147 +1063,6 @@ export default function StaffAnnouncements({
                                                 )}
                                             </div>
 
-                                            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                                                <label htmlFor="attachments" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                                                    Downloadable documents
-                                                </label>
-                                                <input
-                                                    id="attachments"
-                                                    type="file"
-                                                    name="attachments[]"
-                                                    multiple
-                                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
-                                                    onChange={(event) => setSelectedAttachmentNames(Array.from(event.currentTarget.files ?? [], (file) => file.name))}
-                                                    className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700 hover:file:bg-blue-100"
-                                                />
-                                                <p className="mt-1 text-[10px] text-slate-500">PDF, Office, OpenDocument, TXT or CSV · up to 10 MB each</p>
-                                                {selectedAttachmentNames.length > 0 && (
-                                                    <ul className="mt-2 space-y-1">
-                                                        {selectedAttachmentNames.map((name, index) => (
-                                                            <li key={`${name}-${index}`} className="break-all text-xs font-medium text-slate-700">{name}</li>
-                                                        ))}
-                                                    </ul>
-                                                )}
-                                                {editingAnnouncement?.attachments?.filter(({ path }) => !removedAttachmentPaths.includes(path)).map((attachment) => (
-                                                    <div key={attachment.path} className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                                                        <a href={attachment.url} target="_blank" rel="noreferrer" className="min-w-0 break-all text-xs font-semibold text-blue-700 hover:underline">
-                                                            {attachment.name}
-                                                        </a>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setRemovedAttachmentPaths((paths) => [...paths, attachment.path])}
-                                                            className="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                                {removedAttachmentPaths.map((path) => (
-                                                    <input key={path} type="hidden" name="remove_attachments[]" value={path} />
-                                                ))}
-                                                {errors.attachments && <p className="mt-1 text-xs font-bold text-red-600">{errors.attachments}</p>}
-                                                {Object.entries(errors)
-                                                    .filter(([key]) => key.startsWith('attachments.'))
-                                                    .map(([key, error]) => (
-                                                        <p key={key} className="mt-1 text-xs font-bold text-red-600">{error}</p>
-                                                    ))}
-                                            </div>
-
-                                            {selectedCategory === 'Event' && (
-                                                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-                                                    <h4 className="text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-                                                        Event details
-                                                    </h4>
-                                                    <div>
-                                                        <label htmlFor="event_date" className="block text-xs font-bold text-slate-700 mb-1">
-                                                            Start date <span className="text-rose-500">*</span>
-                                                        </label>
-                                                        <input
-                                                            id="event_date"
-                                                            type="date"
-                                                            name="event_date"
-                                                            defaultValue={editingAnnouncement?.event_date ?? ''}
-                                                            required
-                                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                                        />
-                                                        {errors.event_date && <p className="mt-1 text-xs font-bold text-red-600">{errors.event_date}</p>}
-                                                    </div>
-                                                    <div>
-                                                        <label htmlFor="event_end_date" className="block text-xs font-bold text-slate-700 mb-1">
-                                                            End date <span className="text-rose-500">*</span>
-                                                        </label>
-                                                        <input
-                                                            id="event_end_date"
-                                                            type="date"
-                                                            name="event_end_date"
-                                                            min={editingAnnouncement?.event_date ?? undefined}
-                                                            defaultValue={editingAnnouncement?.event_end_date ?? editingAnnouncement?.event_date ?? ''}
-                                                            required
-                                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                                        />
-                                                        {errors.event_end_date && <p className="mt-1 text-xs font-bold text-red-600">{errors.event_end_date}</p>}
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div>
-                                                            <label htmlFor="start_time" className="block text-xs font-bold text-slate-700 mb-1">Start time</label>
-                                                            <input
-                                                                id="start_time"
-                                                                type="time"
-                                                                name="start_time"
-                                                                defaultValue={editingAnnouncement?.start_time?.slice(0, 5) ?? ''}
-                                                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                                            />
-                                                            {errors.start_time && <p className="mt-1 text-xs font-bold text-red-600">{errors.start_time}</p>}
-                                                        </div>
-                                                        <div>
-                                                            <label htmlFor="end_time" className="block text-xs font-bold text-slate-700 mb-1">End time</label>
-                                                            <input
-                                                                id="end_time"
-                                                                type="time"
-                                                                name="end_time"
-                                                                defaultValue={editingAnnouncement?.end_time?.slice(0, 5) ?? ''}
-                                                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                                            />
-                                                            {errors.end_time && <p className="mt-1 text-xs font-bold text-red-600">{errors.end_time}</p>}
-                                                        </div>
-                                                    </div>
-                                                    <div>
-                                                        <label htmlFor="location" className="block text-xs font-bold text-slate-700 mb-1">
-                                                            Location <span className="text-rose-500">*</span>
-                                                        </label>
-                                                        <input
-                                                            id="location"
-                                                            type="text"
-                                                            name="location"
-                                                            defaultValue={editingAnnouncement?.location ?? ''}
-                                                            required
-                                                            maxLength={255}
-                                                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                                                        />
-                                                        {errors.location && <p className="mt-1 text-xs font-bold text-red-600">{errors.location}</p>}
-                                                    </div>
-                                                    <div className="border-t border-slate-100 pt-3">
-                                                        <input type="hidden" name="gallery_enabled" value="0" />
-                                                        <label className="flex items-start gap-2 text-sm font-bold text-slate-800">
-                                                            <input
-                                                                type="checkbox"
-                                                                name="gallery_enabled"
-                                                                value="1"
-                                                                checked={galleryEnabled}
-                                                                onChange={(event) => {
-                                                                    setGalleryEnabled(event.currentTarget.checked);
-                                                                }}
-                                                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                                            />
-                                                            <span>Enable event gallery</span>
-                                                        </label>
-                                                        <p className="mt-1 text-xs text-slate-500">
-                                                            Let clients view photos from this event on the announcement page.
-                                                        </p>
-                                                        {errors.gallery_enabled && <p className="mt-1 text-xs font-bold text-red-600">{errors.gallery_enabled}</p>}
-                                                    </div>
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
                                     <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-4 shrink-0 sm:flex-row sm:justify-end sm:px-6">
@@ -1038,9 +1089,7 @@ export default function StaffAnnouncements({
                                         >
                                             {processing
                                                 ? 'Saving...'
-                                                : (isUrgent || !isDepartmentOnly)
-                                                    ? 'Submit for approval'
-                                                    : (editingAnnouncement?.status === 'Draft' ? 'Publish' : editingAnnouncement ? 'Save changes' : 'Publish')}
+                                                : 'Submit for approval'}
                                         </button>
                                     </div>
                                     </>

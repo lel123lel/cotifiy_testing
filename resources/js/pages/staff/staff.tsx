@@ -200,9 +200,11 @@ export default function StaffDashboard({
                                             const urgency = getEventUrgencyTheme(event);
                                             
                                             return (
-                                            <div 
+                                            <Link
+                                                href={`/staff/announcements?announcement=${event.id}`}
+                                                aria-label={`View upcoming event: ${event.title}`}
                                                 key={event.id} 
-                                                className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md cursor-pointer bg-white"
+                                                className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
                                             >
                                                 {/* Left Spine */}
                                                 <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${urgency.spineColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
@@ -246,7 +248,7 @@ export default function StaffDashboard({
                                                         {event.rsvp_count || 0} / {event.capacity || 100} going
                                                     </p>
                                                 </div>
-                                            </div>
+                                                </Link>
                                         )})}
                                     </div>
                                 </div>

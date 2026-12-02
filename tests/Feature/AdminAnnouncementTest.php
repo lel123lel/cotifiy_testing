@@ -47,7 +47,7 @@ test('an admin can target all departments or a specific department and mark an a
             'body' => 'An event for everyone.',
             'target_department' => '',
             'event_date' => now()->addDays(3)->toDateString(),
-            'event_end_date' => now()->addDays(3)->toDateString(),
+            'event_end_date' => now()->addDays(4)->toDateString(),
             'location' => 'Main Hall',
         ])
         ->assertRedirect();
@@ -145,7 +145,7 @@ test('an enabled event gallery is stored and shown to clients', function () {
             'posted_by' => 'Student Affairs',
             'body' => 'Photos from the event.',
             'event_date' => now()->toDateString(),
-            'event_end_date' => now()->toDateString(),
+            'event_end_date' => now()->addDay()->toDateString(),
             'location' => 'Main Hall',
             'gallery_enabled' => '1',
         ])
@@ -386,7 +386,9 @@ test('staff can restrict announcements and events to their college', function ()
     $announcement = Announcement::query()->where('title', 'Technology-only notice')->firstOrFail();
     $event = Announcement::query()->where('title', 'Technology-only event')->firstOrFail();
     expect($announcement->target_department)->toBe('College of Technology')
-        ->and($event->target_department)->toBe('College of Technology');
+        ->and($event->target_department)->toBe('College of Technology')
+        ->and($announcement->status)->toBe('Pending Approval')
+        ->and($event->status)->toBe('Pending Approval');
 
     $admin = AdminUser::create([
         'name' => 'Department Admin',
@@ -395,6 +397,8 @@ test('staff can restrict announcements and events to their college', function ()
     ]);
     $this->actingAs($admin, 'admin')
         ->patch(route('admin.announcements.approve', $announcement))
+        ->assertRedirect();
+    $this->patch(route('admin.announcements.approve', $event))
         ->assertRedirect();
 
     Notification::assertSentTo($technologyStudent, AnnouncementPublished::class, function (AnnouncementPublished $notification) use ($announcement, $technologyStudent): bool {
@@ -1402,12 +1406,13 @@ test('an admin can publish a multi-day event with an inclusive end date', functi
             ->where('events.1.is_mine', false));
 });
 
-test('an event end date cannot be earlier than its start date', function () {
+test('an event end date may match its start date but cannot be earlier', function () {
     $admin = AdminUser::create([
         'name' => 'Site Admin',
         'email' => 'admin@example.com',
         'password' => 'secret-password',
     ]);
+    $startDate = now()->addDays(5)->toDateString();
 
     $this->actingAs($admin, 'admin')
         ->from(route('admin.events'))
@@ -1416,11 +1421,140 @@ test('an event end date cannot be earlier than its start date', function () {
             'category' => 'Event',
             'posted_by' => 'Student Affairs',
             'body' => 'This date range is invalid.',
-            'event_date' => now()->addDays(5)->toDateString(),
+            'event_date' => $startDate,
             'event_end_date' => now()->addDays(3)->toDateString(),
             'location' => 'Main courtyard',
         ])
         ->assertSessionHasErrors('event_end_date');
 
-    expect(Announcement::query()->count())->toBe(0);
+    $this->actingAs($admin, 'admin')
+        ->from(route('admin.events'))
+        ->post(route('admin.announcements.store'), [
+            'title' => 'Same-day event',
+            'category' => 'Event',
+            'posted_by' => 'Student Affairs',
+            'body' => 'This is a one-day event.',
+            'event_date' => $startDate,
+            'event_end_date' => $startDate,
+            'location' => 'Main courtyard',
+        ])
+        ->assertRedirect();
+
+    $event = Announcement::query()->where('title', 'Same-day event')->firstOrFail();
+    expect($event->event_date->toDateString())->toBe($startDate)
+        ->and($event->event_end_date->toDateString())->toBe($startDate);
+});
+
+test('staff event submissions allow an end date matching the start date', function () {
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'staff-same-day@example.com',
+        'password' => 'secret-password',
+    ]);
+    $eventDate = now()->addDays(5)->toDateString();
+
+    $this->actingAs($staff, 'staff')
+        ->from(route('staff.events'))
+        ->post(route('staff.announcements.store'), [
+            'title' => 'Same-day staff event',
+            'category' => 'Event',
+            'posted_by' => 'Student Services',
+            'body' => 'This is a one-day event.',
+            'event_date' => $eventDate,
+            'event_end_date' => $eventDate,
+            'location' => 'Main courtyard',
+        ])
+        ->assertRedirect();
+
+    $event = Announcement::query()->where('title', 'Same-day staff event')->firstOrFail();
+    expect($event->event_date->toDateString())->toBe($eventDate)
+        ->and($event->event_end_date->toDateString())->toBe($eventDate);
+});
+
+test('an event can be edited to have the same start and end date', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin-edit-same-day@example.com',
+        'password' => 'secret-password',
+    ]);
+    $startDate = now()->addDays(5)->toDateString();
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.announcements.store'), [
+            'title' => 'Multi-day event',
+            'category' => 'Event',
+            'posted_by' => 'Student Affairs',
+            'body' => 'An event spanning more than one day.',
+            'event_date' => $startDate,
+            'event_end_date' => now()->addDays(6)->toDateString(),
+            'location' => 'Main courtyard',
+        ])
+        ->assertRedirect();
+
+    $event = Announcement::query()->firstOrFail();
+
+    $this->actingAs($admin, 'admin')
+        ->from(route('admin.events'))
+        ->put(route('admin.announcements.update', $event), [
+            'title' => $event->title,
+            'category' => 'Event',
+            'posted_by' => 'Student Affairs',
+            'body' => $event->body,
+            'event_date' => $startDate,
+            'event_end_date' => $startDate,
+            'location' => 'Main courtyard',
+        ])
+        ->assertRedirect();
+
+    expect($event->fresh()->event_end_date->toDateString())->toBe($startDate);
+});
+
+test('event locations are optional for admin and staff event submissions', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin-optional-location@example.com',
+        'password' => 'secret-password',
+    ]);
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'staff-optional-location@example.com',
+        'password' => 'secret-password',
+    ]);
+    $eventDate = now()->addDays(5)->toDateString();
+
+    $adminPayload = [
+        'title' => 'Admin event without location',
+        'category' => 'Event',
+        'posted_by' => 'Student Affairs',
+        'body' => 'Location is optional.',
+        'event_date' => $eventDate,
+    ];
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.announcements.store'), $adminPayload)
+        ->assertRedirect();
+
+    $adminEvent = Announcement::query()->where('title', $adminPayload['title'])->firstOrFail();
+    expect($adminEvent->location)->toBeNull();
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.announcements.update', $adminEvent), $adminPayload)
+        ->assertRedirect();
+    expect($adminEvent->fresh()->location)->toBeNull();
+
+    $staffPayload = [
+        'title' => 'Staff event without location',
+        'category' => 'Event',
+        'posted_by' => 'Student Services',
+        'body' => 'Location is optional.',
+        'event_date' => $eventDate,
+    ];
+    $this->actingAs($staff, 'staff')
+        ->post(route('staff.announcements.store'), $staffPayload)
+        ->assertRedirect();
+
+    $staffEvent = Announcement::query()->where('title', $staffPayload['title'])->firstOrFail();
+    expect($staffEvent->location)->toBeNull();
+    $this->actingAs($staff, 'staff')
+        ->put(route('staff.announcements.update', $staffEvent), $staffPayload)
+        ->assertRedirect();
+    expect($staffEvent->fresh()->location)->toBeNull();
 });

@@ -17,6 +17,7 @@ test('an admin can view registered users and admin users separately', function (
         'name' => 'Avery Student',
         'email' => 'avery@example.com',
         'studentId' => 'STU-123',
+        'student_id_front_image_path' => 'student-id-images/front/avery.png',
         'password' => 'secret-password',
     ]);
     $secondAdmin = AdminUser::create([
@@ -34,6 +35,8 @@ test('an admin can view registered users and admin users separately', function (
             ->where('users.0.name', 'Avery Student')
             ->where('users.0.email', 'avery@example.com')
             ->where('users.0.studentId', 'STU-123')
+            ->where('users.0.idFrontImageUrl', route('admin.users.student-id-image', [$user, 'front']))
+            ->where('users.0.idBackImageUrl', null)
             ->missing('users.0.password')
             ->has('adminUsers', 2)
             ->where('adminUsers.0.id', $secondAdmin->id)

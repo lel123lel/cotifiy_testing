@@ -353,6 +353,10 @@ class AnnouncementController extends Controller
         $isDraft = $request->input('status') === 'Draft';
         $isUrgent = $request->boolean('is_urgent');
         $staffDepartment = $request->user('staff')?->office?->name;
+        $eventEndDateRules = ['nullable', 'date'];
+        if ($request->filled('event_date')) {
+            $eventEndDateRules[] = 'after_or_equal:event_date';
+        }
         $validated = $request->validate([
             'title' => [$isDraft ? 'nullable' : 'required', 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
@@ -368,10 +372,10 @@ class AnnouncementController extends Controller
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,odt,ods,odp', 'max:10240'],
             'gallery_enabled' => ['sometimes', 'boolean'],
             'event_date' => ['nullable', Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'), 'date'],
-            'event_end_date' => $isDraft ? ['nullable', 'date'] : ['nullable', 'date', 'after_or_equal:event_date'],
+            'event_end_date' => $eventEndDateRules,
             'start_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:end_time', 'date_format:H:i'],
             'end_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:start_time', 'date_format:H:i', 'after:start_time'],
-            'location' => ['nullable', Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'), 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
         ]);
 
         $validated['title'] = $validated['title'] ?: 'Untitled draft';
@@ -391,7 +395,7 @@ class AnnouncementController extends Controller
         unset($validated['department_only']);
         unset($validated['target_department']);
         $isStaffPost = $request->user('staff') instanceof StaffUser;
-        $requiresApproval = $isStaffPost && ! $isDraft && ($isUrgent || $targetDepartment === null);
+        $requiresApproval = $isStaffPost && ! $isDraft;
         $validated['status'] = $isDraft ? 'Draft' : ($requiresApproval ? 'Pending Approval' : 'Published');
         $validated['is_urgent'] = $isUrgent;
         $validated['urgent_days'] = $isUrgent ? (int) $validated['urgent_days'] : null;
@@ -440,6 +444,10 @@ class AnnouncementController extends Controller
             ? $request->boolean('is_urgent')
             : (bool) $announcement->is_urgent;
         $staffDepartment = $request->user('staff')?->office?->name;
+        $eventEndDateRules = ['nullable', 'date'];
+        if ($request->filled('event_date')) {
+            $eventEndDateRules[] = 'after_or_equal:event_date';
+        }
         $validated = $request->validate([
             'title' => [$isDraft ? 'nullable' : 'required', 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
@@ -457,10 +465,10 @@ class AnnouncementController extends Controller
             'remove_attachments.*' => ['string', Rule::in(array_column($announcement->attachments ?? [], 'path'))],
             'gallery_enabled' => ['sometimes', 'boolean'],
             'event_date' => ['nullable', Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'), 'date'],
-            'event_end_date' => $isDraft ? ['nullable', 'date'] : ['nullable', 'date', 'after_or_equal:event_date'],
+            'event_end_date' => $eventEndDateRules,
             'start_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:end_time', 'date_format:H:i'],
             'end_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:start_time', 'date_format:H:i', 'after:start_time'],
-            'location' => ['nullable', Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'), 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
         ]);
 
         $validated['title'] = $validated['title'] ?: 'Untitled draft';
@@ -498,7 +506,7 @@ class AnnouncementController extends Controller
         unset($validated['department_only']);
         unset($validated['target_department']);
         $isStaffPost = $request->user('staff') instanceof StaffUser;
-        $requiresApproval = $isStaffPost && ! $isDraft && ($isUrgent || $targetDepartment === null);
+        $requiresApproval = $isStaffPost && ! $isDraft;
         $validated['status'] = $isDraft
             ? 'Draft'
             : ($requiresApproval ? 'Pending Approval' : 'Published');

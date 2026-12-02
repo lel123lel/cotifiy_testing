@@ -1,9 +1,10 @@
-import { Head, Link, router, useForm, Form } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 import StaffSidebar from '../staff/StaffSidebar';
 import StaffNotificationDropdown from '../staff/StaffNotificationDropdown';
+import AnnouncementDateRangePicker from '../announcementDateRangePicker';
 
 type AdminEvent = {
     id: number;
@@ -52,31 +53,11 @@ type EventFormData = {
     _method?: 'put';
 };
 
-type TimeParts = {
-    hour: string;
-    minute: string;
-    period: string;
-};
-
 const toDateKey = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-};
-
-const getTimeParts = (time: string): TimeParts => {
-    if (!time) {
-        return { hour: '', minute: '', period: '' };
-    }
-
-    const [hour24, minute] = time.split(':');
-    const hour = Number(hour24);
-    return {
-        hour: String(hour % 12 || 12).padStart(2, '0'),
-        minute: minute ?? '00',
-        period: hour >= 12 ? 'PM' : 'AM',
-    };
 };
 
 const formatTime = (time: string) => {
@@ -88,62 +69,6 @@ const formatTime = (time: string) => {
         hour12: true,
     });
 };
-
-function EventTimePicker({
-    id,
-    label,
-    parts,
-    error,
-    onChange,
-}: {
-    id: string;
-    label: string;
-    parts: TimeParts;
-    error?: string;
-    onChange: (part: 'hour' | 'minute' | 'period', value: string) => void;
-}) {
-    return (
-        <div>
-            <label htmlFor={`${id}-hour`} className="mb-1 block text-xs font-bold text-slate-700">{label}</label>
-            <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-2">
-                <select
-                    id={`${id}-hour`}
-                    aria-label={`${label} hour`}
-                    value={parts.hour}
-                    onChange={(e) => onChange('hour', e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                >
-                    <option value="">Hour</option>
-                    {Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')).map((hour) => (
-                        <option key={hour} value={hour}>{Number(hour)}</option>
-                    ))}
-                </select>
-                <select
-                    aria-label={`${label} minute`}
-                    value={parts.minute}
-                    onChange={(e) => onChange('minute', e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                >
-                    <option value="">Min</option>
-                    {Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, '0')).map((minute) => (
-                        <option key={minute} value={minute}>{minute}</option>
-                    ))}
-                </select>
-                <select
-                    aria-label={`${label} AM or PM`}
-                    value={parts.period}
-                    onChange={(e) => onChange('period', e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                >
-                    <option value="">AM/PM</option>
-                    <option value="AM">AM</option>
-                    <option value="PM">PM</option>
-                </select>
-            </div>
-            {error && <p className="mt-1 text-xs font-semibold text-rose-600">{error}</p>}
-        </div>
-    );
-}
 
 export default function AdminEvents({
     events = [],
@@ -171,9 +96,6 @@ export default function AdminEvents({
     const [eventToDelete, setEventToDelete] = useState<AdminEvent | null>(null);
     const panelBase = staffMode ? '/staff' : '/admin';
     const [selectedImageName, setSelectedImageName] = useState('');
-    const [selectedAttachmentNames, setSelectedAttachmentNames] = useState<string[]>([]);
-    const [startTimeParts, setStartTimeParts] = useState<TimeParts>(() => getTimeParts(''));
-    const [endTimeParts, setEndTimeParts] = useState<TimeParts>(() => getTimeParts(''));
     const eventForm = useForm<EventFormData>({
         title: '',
         category: 'Event',
@@ -193,8 +115,6 @@ export default function AdminEvents({
 
     const openEventEditor = (event: AdminEvent | null = null) => {
         setEditingEvent(event);
-        setStartTimeParts(getTimeParts(event?.start_time?.slice(0, 5) ?? ''));
-        setEndTimeParts(getTimeParts(event?.end_time?.slice(0, 5) ?? ''));
         eventForm.setData({
             title: event?.title ?? '',
             category: 'Event',
@@ -212,7 +132,6 @@ export default function AdminEvents({
             ...(!event && staffMode && canRestrictDepartment ? { department_only: false } : {}),
         });
         setSelectedImageName('');
-        setSelectedAttachmentNames([]);
         eventForm.clearErrors();
         setIsEventEditorOpen(true);
     };
@@ -222,10 +141,30 @@ export default function AdminEvents({
         setEditingEvent(null);
         eventForm.reset();
         setSelectedImageName('');
-        setSelectedAttachmentNames([]);
-        setStartTimeParts(getTimeParts(''));
-        setEndTimeParts(getTimeParts(''));
         eventForm.clearErrors();
+    };
+
+    const appendEventAttachments = (files: FileList | null) => {
+        const additions = Array.from(files ?? []);
+        eventForm.setData((data) => {
+            const nextFiles = [...data.attachments];
+            additions.forEach((file) => {
+                const alreadySelected = nextFiles.some((selectedFile) => (
+                    selectedFile.name === file.name
+                    && selectedFile.size === file.size
+                    && selectedFile.lastModified === file.lastModified
+                ));
+                if (!alreadySelected) nextFiles.push(file);
+            });
+            return { ...data, attachments: nextFiles };
+        });
+    };
+
+    const removeEventAttachment = (index: number) => {
+        eventForm.setData((data) => ({
+            ...data,
+            attachments: data.attachments.filter((_, fileIndex) => fileIndex !== index),
+        }));
     };
 
     const saveEvent = (e: React.FormEvent<HTMLFormElement>) => {
@@ -240,19 +179,6 @@ export default function AdminEvents({
             ...options,
             forceFormData: true,
         });
-    };
-
-    const updateEventTime = (field: 'start_time' | 'end_time', part: 'hour' | 'minute' | 'period', value: string) => {
-        const currentParts = field === 'start_time' ? startTimeParts : endTimeParts;
-        const parts = { ...currentParts, [part]: value };
-        (field === 'start_time' ? setStartTimeParts : setEndTimeParts)(parts);
-        if (!parts.hour || !parts.minute || !parts.period) {
-            eventForm.setData(field, '');
-            return;
-        }
-
-        const hour24 = (Number(parts.hour) % 12) + (parts.period === 'PM' ? 12 : 0);
-        eventForm.setData(field, `${String(hour24).padStart(2, '0')}:${parts.minute}`);
     };
 
     const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
@@ -529,7 +455,9 @@ export default function AdminEvents({
                             {isEventEditorOpen ? (
                                 <form onSubmit={saveEvent} className="space-y-4 p-4 sm:p-6">
                                     <div>
-                                        <label htmlFor="calendar-event-title" className="mb-1 block text-xs font-bold text-slate-700">Title</label>
+                                        <label htmlFor="calendar-event-title" className="mb-1 block text-xs font-bold text-slate-700">
+                                            Title <span className="text-rose-500">*</span>
+                                        </label>
                                         <input
                                             id="calendar-event-title"
                                             type="text"
@@ -542,7 +470,9 @@ export default function AdminEvents({
                                         {eventForm.errors.title && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.title}</p>}
                                     </div>
                                     <div>
-                                        <label htmlFor="calendar-event-body" className="mb-1 block text-xs font-bold text-slate-700">Description</label>
+                                        <label htmlFor="calendar-event-body" className="mb-1 block text-xs font-bold text-slate-700">
+                                            Description <span className="text-rose-500">*</span>
+                                        </label>
                                         <textarea
                                             id="calendar-event-body"
                                             required
@@ -553,71 +483,10 @@ export default function AdminEvents({
                                         />
                                         {eventForm.errors.body && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.body}</p>}
                                     </div>
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <div>
-                                            <label htmlFor="calendar-event-date" className="mb-1 block text-xs font-bold text-slate-700">Start date</label>
-                                            <input
-                                                id="calendar-event-date"
-                                                type="date"
-                                                required
-                                                value={eventForm.data.event_date}
-                                                onChange={(e) => {
-                                                    const eventDate = e.target.value;
-                                                    eventForm.setData((data) => ({
-                                                        ...data,
-                                                        event_date: eventDate,
-                                                        event_end_date: data.event_end_date < eventDate ? eventDate : data.event_end_date,
-                                                    }));
-                                                }}
-                                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                                            />
-                                            {eventForm.errors.event_date && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.event_date}</p>}
-                                        </div>
-                                        <div>
-                                            <label htmlFor="calendar-event-end-date" className="mb-1 block text-xs font-bold text-slate-700">End date</label>
-                                            <input
-                                                id="calendar-event-end-date"
-                                                type="date"
-                                                required
-                                                min={eventForm.data.event_date}
-                                                value={eventForm.data.event_end_date}
-                                                onChange={(e) => eventForm.setData('event_end_date', e.target.value)}
-                                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                                            />
-                                            {eventForm.errors.event_end_date && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.event_end_date}</p>}
-                                        </div>
-                                        <div>
-                                            <label htmlFor="calendar-event-location" className="mb-1 block text-xs font-bold text-slate-700">Location</label>
-                                            <input
-                                                id="calendar-event-location"
-                                                type="text"
-                                                required
-                                                maxLength={255}
-                                                value={eventForm.data.location}
-                                                onChange={(e) => eventForm.setData('location', e.target.value)}
-                                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
-                                            />
-                                            {eventForm.errors.location && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.location}</p>}
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <EventTimePicker
-                                            id="calendar-event-start"
-                                            label="Start time"
-                                            parts={startTimeParts}
-                                            error={eventForm.errors.start_time}
-                                            onChange={(part, value) => updateEventTime('start_time', part, value)}
-                                        />
-                                        <EventTimePicker
-                                            id="calendar-event-end"
-                                            label="End time"
-                                            parts={endTimeParts}
-                                            error={eventForm.errors.end_time}
-                                            onChange={(part, value) => updateEventTime('end_time', part, value)}
-                                        />
-                                    </div>
                                     <div>
-                                        <label htmlFor="calendar-event-poster" className="mb-1 block text-xs font-bold text-slate-700">Posted by</label>
+                                        <label htmlFor="calendar-event-poster" className="mb-1 block text-xs font-bold text-slate-700">
+                                            Posted by <span className="text-rose-500">*</span>
+                                        </label>
                                         <input
                                             id="calendar-event-poster"
                                             type="text"
@@ -629,6 +498,82 @@ export default function AdminEvents({
                                             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
                                         />
                                         {eventForm.errors.posted_by && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.posted_by}</p>}
+                                    </div>
+                                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+                                        <div role="group" aria-labelledby="calendar-event-date-range-label" aria-required="true">
+                                            <h4 id="calendar-event-date-range-label" className="text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
+                                                Event date range <span className="text-rose-500">*</span>
+                                            </h4>
+                                            <p className="mt-1 mb-3 text-xs text-slate-500">
+                                                Select a start date, then an end date.
+                                            </p>
+                                            <div className="rounded-lg border border-slate-200 bg-white p-3">
+                                                <AnnouncementDateRangePicker
+                                                    startDate={eventForm.data.event_date}
+                                                    endDate={eventForm.data.event_end_date}
+                                                    onChange={(eventDate, eventEndDate) => eventForm.setData((data) => ({
+                                                        ...data,
+                                                        event_date: eventDate,
+                                                        event_end_date: eventEndDate,
+                                                    }))}
+                                                />
+                                            </div>
+                                            {eventForm.errors.event_date && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.event_date}</p>}
+                                            {eventForm.errors.event_end_date && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.event_end_date}</p>}
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label htmlFor="calendar-event-start-time" className="block text-xs font-bold text-slate-700 mb-1">Start time</label>
+                                                <input
+                                                    id="calendar-event-start-time"
+                                                    type="time"
+                                                    value={eventForm.data.start_time}
+                                                    onChange={(event) => eventForm.setData('start_time', event.currentTarget.value)}
+                                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                                />
+                                                {eventForm.errors.start_time && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.start_time}</p>}
+                                            </div>
+                                            <div>
+                                                <label htmlFor="calendar-event-end-time" className="block text-xs font-bold text-slate-700 mb-1">End time</label>
+                                                <input
+                                                    id="calendar-event-end-time"
+                                                    type="time"
+                                                    value={eventForm.data.end_time}
+                                                    onChange={(event) => eventForm.setData('end_time', event.currentTarget.value)}
+                                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                                />
+                                                {eventForm.errors.end_time && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.end_time}</p>}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="calendar-event-location" className="block text-xs font-bold text-slate-700 mb-1">
+                                                Location <span className="font-normal text-slate-500">(optional)</span>
+                                            </label>
+                                            <input
+                                                id="calendar-event-location"
+                                                type="text"
+                                                maxLength={255}
+                                                value={eventForm.data.location}
+                                                onChange={(event) => eventForm.setData('location', event.currentTarget.value)}
+                                                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                                            />
+                                            {eventForm.errors.location && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.location}</p>}
+                                        </div>
+                                        <div className="border-t border-slate-100 pt-3">
+                                            <label className="flex items-start gap-2 text-sm font-bold text-slate-800">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={eventForm.data.gallery_enabled}
+                                                    onChange={(event) => eventForm.setData('gallery_enabled', event.currentTarget.checked)}
+                                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                />
+                                                <span>Enable event gallery</span>
+                                            </label>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Let clients view photos from this event on the announcement page.
+                                            </p>
+                                            {eventForm.errors.gallery_enabled && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.gallery_enabled}</p>}
+                                        </div>
                                     </div>
                                     {staffMode && canRestrictDepartment && !editingEvent && (
                                         <div>
@@ -667,7 +612,7 @@ export default function AdminEvents({
                                                 </p>
                                         </div>
                                     )}
-                                    <div>
+                                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                                         <label htmlFor="calendar-event-image" className="mb-1 block text-xs font-bold text-slate-700">Cover image</label>
                                         {editingEvent?.image_url && !eventForm.data.image && (
                                             <img
@@ -687,32 +632,12 @@ export default function AdminEvents({
                                             }}
                                             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700"
                                         />
-                                        {selectedImageName && <p className="mt-1 text-xs text-slate-500">{selectedImageName}</p>}
+                                        {selectedImageName && <p role="status" className="mt-1 text-xs font-semibold text-emerald-700">Cover image uploaded: {selectedImageName}</p>}
+                                        {!selectedImageName && editingEvent?.image_url && <p className="mt-1 text-xs font-semibold text-emerald-700">Cover image already uploaded.</p>}
                                         <p className="mt-1 text-[11px] text-slate-500">JPG, PNG, GIF or WebP · up to 5 MB</p>
                                         {eventForm.errors.image && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.image}</p>}
                                     </div>
-                                    <div className="border-t border-slate-100 pt-4">
-                                        <label className="flex items-start gap-3 text-sm font-semibold text-slate-700">
-                                            <input
-                                                type="checkbox"
-                                                checked={eventForm.data.gallery_enabled}
-                                                onChange={(event) => {
-                                                    const enabled = event.currentTarget.checked;
-                                                    eventForm.setData((data) => ({
-                                                        ...data,
-                                                        gallery_enabled: enabled,
-                                                    }));
-                                                }}
-                                                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                            />
-                                            <span>Enable event gallery</span>
-                                        </label>
-                                        <p className="mt-1 pl-7 text-xs text-slate-500">
-                                            Let clients view photos from this event on the announcement page.
-                                        </p>
-                                        {eventForm.errors.gallery_enabled && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.gallery_enabled}</p>}
-                                    </div>
-                                    <div>
+                                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                                         <label htmlFor="calendar-event-attachments" className="mb-1 block text-xs font-bold text-slate-700">Downloadable documents</label>
                                         {editingEvent?.attachments
                                             .filter((attachment) => !eventForm.data.remove_attachments.includes(attachment.path))
@@ -744,15 +669,25 @@ export default function AdminEvents({
                                             multiple
                                             accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
                                             onChange={(e) => {
-                                                const files = Array.from(e.target.files ?? []);
-                                                eventForm.setData('attachments', files);
-                                                setSelectedAttachmentNames(files.map((file) => file.name));
+                                                const input = e.currentTarget;
+                                                appendEventAttachments(input.files);
+                                                input.value = '';
                                             }}
                                             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700"
                                         />
-                                        {selectedAttachmentNames.length > 0 && (
-                                            <p className="mt-1 text-xs text-slate-500">{selectedAttachmentNames.join(', ')}</p>
-                                        )}
+                                        {eventForm.data.attachments.map((file, index) => (
+                                            <div key={`${file.name}-${file.size}-${file.lastModified}`} className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
+                                                <span className="min-w-0 truncate text-xs font-semibold text-slate-700">{file.name}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeEventAttachment(index)}
+                                                    className="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <p className="mt-2 text-xs text-slate-500">Uploaded documents will be available from the announcement page.</p>
                                         <p className="mt-1 text-[11px] text-slate-500">Up to 10 files, 10 MB each. Documents only.</p>
                                         {eventForm.errors.attachments && <p className="mt-1 text-xs font-semibold text-rose-600">{eventForm.errors.attachments}</p>}
                                         {Object.entries(eventForm.errors)

@@ -11,9 +11,16 @@ type RegisteredUser = {
     course: string | null;
     year_level: string | null;
     created_at: string | null;
+    idFrontImageUrl: string | null;
+    idBackImageUrl: string | null;
 };
 
-type PendingVerification = RegisteredUser & {
+type IdImagePreview = {
+    url: string;
+    label: string;
+};
+
+type PendingVerification = Omit<RegisteredUser, 'idFrontImageUrl' | 'idBackImageUrl'> & {
     frontImageUrl: string;
     backImageUrl: string;
 };
@@ -45,6 +52,7 @@ export default function AdminStudents({
     const [selectedCourse, setSelectedCourse] = useState('');
     const [editingUser, setEditingUser] = useState<RegisteredUser | null>(null);
     const [deletingUser, setDeletingUser] = useState<RegisteredUser | null>(null);
+    const [idImagePreview, setIdImagePreview] = useState<IdImagePreview | null>(null);
     const [isDeletingUser, setIsDeletingUser] = useState(false);
     const [rejectingStudent, setRejectingStudent] = useState<PendingVerification | null>(null);
     
@@ -492,6 +500,38 @@ export default function AdminStudents({
                         <Form key={editingUser.id} method="put" action={`/admin/users/${editingUser.id}`} onSuccess={() => setEditingUser(null)} className="space-y-5">
                             {({ errors, processing }) => (
                                 <>
+                                    <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                        <h4 className="mb-3 text-xs font-extrabold uppercase tracking-wide text-slate-700">Student ID images</h4>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            {[
+                                                { label: 'Front', url: editingUser.idFrontImageUrl },
+                                                { label: 'Back', url: editingUser.idBackImageUrl },
+                                            ].map((image) => (
+                                                <div key={image.label} className="min-w-0">
+                                                    <p className="mb-1.5 text-xs font-bold text-slate-500">{image.label}</p>
+                                                    {image.url ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                if (image.url) {
+                                                                    setIdImagePreview({ url: image.url, label: `${image.label} of ${editingUser.name}'s student ID` });
+                                                                }
+                                                            }}
+                                                            aria-label={`Enlarge ${image.label.toLowerCase()} of ${editingUser.name}'s student ID`}
+                                                            className="group block w-full overflow-hidden rounded-lg border border-slate-200 bg-white p-1 transition hover:border-blue-400 hover:ring-2 hover:ring-blue-500/20 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                        >
+                                                            <img src={image.url} alt={`${image.label} of ${editingUser.name}'s student ID`} className="h-24 w-full object-contain sm:h-28" />
+                                                            <span className="block py-1 text-[11px] font-semibold text-slate-500 group-hover:text-blue-700">Click to enlarge</span>
+                                                        </button>
+                                                    ) : (
+                                                        <div className="flex h-[134px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-2 text-center text-xs text-slate-400">
+                                                            No image on file
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </section>
                                     <div>
                                         <label htmlFor="editUserName" className="mb-2 block text-xs font-extrabold text-slate-700 uppercase tracking-wide">Name</label>
                                         <input id="editUserName" name="name" defaultValue={editingUser.name} required maxLength={255} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
@@ -582,6 +622,31 @@ export default function AdminStudents({
                                 </>
                             )}
                         </Form>
+                    </div>
+                </div>
+            )}
+
+            {idImagePreview && (
+                <div
+                    className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={idImagePreview.label}
+                    onClick={() => setIdImagePreview(null)}
+                >
+                    <div className="relative flex max-h-[92vh] w-full max-w-6xl flex-col items-center rounded-2xl bg-slate-900 p-4 shadow-2xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+                        <div className="mb-4 flex w-full items-center justify-between gap-4">
+                            <h3 className="text-sm font-bold text-white sm:text-base">{idImagePreview.label}</h3>
+                            <button
+                                type="button"
+                                onClick={() => setIdImagePreview(null)}
+                                aria-label="Close enlarged ID image"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
+                            >
+                                <i className="fa-solid fa-times" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <img src={idImagePreview.url} alt={idImagePreview.label} className="max-h-[calc(92vh-5rem)] max-w-full rounded-lg object-contain" />
                     </div>
                 </div>
             )}

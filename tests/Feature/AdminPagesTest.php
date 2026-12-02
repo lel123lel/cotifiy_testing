@@ -2,6 +2,7 @@
 
 use App\Models\AdminUser;
 use App\Models\Announcement;
+use App\Models\StaffUser;
 
 test('an admin can open the announcements page from the dashboard navigation', function () {
     $admin = AdminUser::create([
@@ -55,6 +56,37 @@ test('an admin can open the events page from the dashboard navigation', function
             ->where('events.0.date', now()->addWeek()->toDateString())
             ->where('events.0.venue', 'Main Hall')
             ->where('events.0.status', 'Upcoming'));
+});
+
+test('a staff dashboard event can open its announcement in the staff announcements view', function () {
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'staff@example.com',
+        'password' => 'secret-password',
+    ]);
+    $event = Announcement::create([
+        'title' => 'Campus orientation',
+        'category' => 'Event',
+        'posted_by' => 'Office of the Registrar',
+        'date' => now()->toDateString(),
+        'body' => 'Welcome to campus.',
+        'event_date' => now()->addWeek()->toDateString(),
+        'start_time' => '09:00',
+        'end_time' => '12:00',
+        'location' => 'Main Hall',
+        'status' => 'Published',
+    ]);
+
+    $this->actingAs($staff, 'staff')
+        ->get(route('staff'))
+        ->assertInertia(fn ($page) => $page
+            ->component('staff/staff')
+            ->where('upcomingEvents.0.id', $event->id));
+
+    $this->get(route('staff.announcements.index', ['announcement' => $event->id]))
+        ->assertInertia(fn ($page) => $page
+            ->component('staff/staffannouncement')
+            ->where('openAnnouncementId', $event->id));
 });
 
 test('admin announcement and event pages require admin authentication', function () {
