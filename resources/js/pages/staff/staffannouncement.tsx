@@ -1,6 +1,7 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import AnnouncementPage, { type Announcement } from '../functions/announcementpage';
+import AnnouncementDateRangePicker from '../announcementDateRangePicker';
 import StaffSidebar from '../staff/StaffSidebar';
 import StaffNotificationDropdown from '../staff/StaffNotificationDropdown';
 
@@ -26,13 +27,33 @@ type AnnouncementComment = {
     messages: DiscussionMessage[];
 };
 
-type AnnouncementTab = 'My Posts' | 'All' | 'Approval' | 'Drafts' | 'Archived';
+type AnnouncementTab = 'My Posts' | 'All' | 'Drafts' | 'Archived';
+type AnnouncementSortBy = 'latest' | 'title';
+type AnnouncementSortDirection = 'asc' | 'desc';
 
 const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
 });
+
+const announcementSortOptions: { value: AnnouncementSortBy; label: string }[] = [
+    { value: 'latest', label: 'Latest update' },
+    { value: 'title', label: 'A–Z' },
+];
+
+const announcementDirectionOptions: { value: AnnouncementSortDirection; label: string; icon: string }[] = [
+    { value: 'asc', label: 'Asc', icon: 'fa-arrow-up' },
+    { value: 'desc', label: 'Desc', icon: 'fa-arrow-down' },
+];
+
+const announcementCategoryOptions = [
+    { value: 'All', label: 'All categories' },
+    { value: 'Academic', label: 'Academic' },
+    { value: 'General', label: 'General' },
+    { value: 'Event', label: 'Event' },
+    { value: 'Service', label: 'Service' },
+];
 
 export type StaffAnnouncementsProps = {
     announcements: Announcement[];
@@ -87,10 +108,30 @@ export default function StaffAnnouncements({
     const [activeTab, setActiveTab] = useState<AnnouncementTab>(initialTab ?? 'My Posts');
     const [searchTerm, setSearchTerm] = useState('');
     const [categoryFilter, setCategoryFilter] = useState(initialCategoryFilter ?? 'All');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+    const [sortBy, setSortBy] = useState<AnnouncementSortBy>('latest');
+    const [sortDirection, setSortDirection] = useState<AnnouncementSortDirection>('desc');
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [selectedRows, setSelectedRows] = useState<number[]>([]);
     const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
     const panelBase = '/staff';
     const statusInputRef = useRef<HTMLInputElement>(null);
+    const filterDropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!isFilterOpen) return;
+
+        const closeOnOutsideClick = (event: MouseEvent) => {
+            if (event.target instanceof Node && !filterDropdownRef.current?.contains(event.target)) {
+                setIsFilterOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', closeOnOutsideClick);
+        return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+    }, [isFilterOpen]);
 
     useEffect(() => {
         if (openAnnouncementId === null) return;
@@ -117,22 +158,15 @@ export default function StaffAnnouncements({
             count: announcements.filter((announcement) => announcement.author_staff_id === staffId && announcement.status !== 'Draft' && announcement.status !== 'Archived').length,
         },
         { label: 'All', count: announcements.filter((announcement) => announcement.status !== 'Draft' && announcement.status !== 'Archived').length },
-        {
-            label: 'Approval',
-            count: announcements.filter((announcement) =>
-                announcement.author_staff_id === staffId && announcement.status === 'Pending Approval'
-            ).length,
-        },
         { label: 'Drafts', count: announcements.filter((announcement) => announcement.status === 'Draft' && announcement.author_staff_id === staffId).length },
         { label: 'Archived', count: announcements.filter((announcement) => announcement.status === 'Archived').length },
     ];
 
     // Filtering Logic
-    const filteredAnnouncements = announcements.filter((ann) => {
-        const matchesTab = activeTab === 'My Posts'
-            ? ann.author_staff_id === staffId && ann.status !== 'Draft' && ann.status !== 'Archived'
-            : activeTab === 'Approval'
-                ? ann.author_staff_id === staffId && ann.status === 'Pending Approval'
+    const filteredAnnouncements = announcements
+        .filter((ann) => {
+            const matchesTab = activeTab === 'My Posts'
+                ? ann.author_staff_id === staffId && ann.status !== 'Draft' && ann.status !== 'Archived'
                 : activeTab === 'Drafts'
                     ? ann.status === 'Draft' && ann.author_staff_id === staffId
                     : activeTab === 'Archived'
@@ -140,10 +174,20 @@ export default function StaffAnnouncements({
                         : activeTab === 'All'
                             ? ann.status !== 'Draft' && ann.status !== 'Archived'
                             : ann.status === activeTab;
-        const matchesSearch = ann.title.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesCategory = categoryFilter === 'All' || ann.category === categoryFilter;
-        return matchesTab && matchesSearch && matchesCategory;
-    });
+            const matchesSearch = ann.title.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesCategory = categoryFilter === 'All' || ann.category === categoryFilter;
+            const matchesDateRange = (!dateFrom || ann.date >= dateFrom) && (!dateTo || ann.date <= dateTo);
+            return matchesTab && matchesSearch && matchesCategory && matchesDateRange;
+        })
+        .sort((first, second) => {
+            if (sortBy === 'latest') {
+                const dateOrder = new Date(first.date).getTime() - new Date(second.date).getTime();
+                return sortDirection === 'asc' ? dateOrder : -dateOrder;
+            }
+
+            const titleOrder = first.title.localeCompare(second.title, undefined, { sensitivity: 'base' });
+            return sortDirection === 'asc' ? titleOrder : -titleOrder;
+        });
 
     const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.checked) {
@@ -306,18 +350,135 @@ export default function StaffAnnouncements({
                                         className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 text-slate-800 rounded-lg text-sm focus:border-ctu-lightblue outline-none shadow-sm"
                                     />
                                 </div>
-                                <select
-                                    value={categoryFilter}
-                                    onChange={(e) => setCategoryFilter(e.target.value)}
-                                    aria-label="Filter announcements by category"
-                                    className="w-full sm:w-auto min-w-[160px] px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm focus:border-ctu-lightblue outline-none shadow-sm"
-                                >
-                                    <option value="All">All categories</option>
-                                    <option value="Academic">Academic</option>
-                                    <option value="General">General</option>
-                                    <option value="Event">Event</option>
-                                    <option value="Service">Service</option>
-                                </select>
+                                <div className="relative w-full sm:w-auto" ref={filterDropdownRef}>
+                                    <button
+                                        type="button"
+                                        aria-haspopup="true"
+                                        aria-expanded={isFilterOpen}
+                                        aria-controls="staff-announcement-filter-menu"
+                                        onClick={() => setIsFilterOpen((isOpen) => !isOpen)}
+                                        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 sm:w-auto"
+                                    >
+                                        <i className="fa-solid fa-filter text-slate-500" aria-hidden="true"></i>
+                                        <span>Filter</span>
+                                        {(categoryFilter !== 'All' || dateFrom || dateTo || sortBy !== 'latest' || sortDirection !== 'desc') && (
+                                            <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                                                {(categoryFilter !== 'All' ? 1 : 0) + (dateFrom || dateTo ? 1 : 0) + (sortBy !== 'latest' ? 1 : 0) + (sortDirection !== 'desc' ? 1 : 0)}
+                                            </span>
+                                        )}
+                                        <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+                                    </button>
+                                    {isFilterOpen && (
+                                        <div
+                                            id="staff-announcement-filter-menu"
+                                            role="region"
+                                            aria-label="Announcement filters"
+                                            className="absolute left-0 top-full z-40 mt-2 max-h-[70vh] w-full min-w-[16rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-xl sm:w-[36rem]"
+                                        >
+                                            <div className="grid gap-4 sm:grid-cols-2">
+                                                <div className="min-w-0">
+                                                    <div role="group" aria-label="Sort direction" className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+                                                        {announcementDirectionOptions.map((option) => (
+                                                            <button
+                                                                key={option.value}
+                                                                type="button"
+                                                                aria-pressed={sortDirection === option.value}
+                                                                onClick={() => setSortDirection(option.value)}
+                                                                className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-bold transition-colors ${sortDirection === option.value ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`}
+                                                            >
+                                                                <i className={`fa-solid ${option.icon}`} aria-hidden="true"></i>
+                                                                {option.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <div role="group" aria-labelledby="staff-announcement-sort-label">
+                                                        <h3 id="staff-announcement-sort-label" className="mb-2 px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Sort by</h3>
+                                                        {announcementSortOptions.map((option) => (
+                                                            <button
+                                                                key={option.value}
+                                                                type="button"
+                                                                aria-pressed={sortBy === option.value}
+                                                                onClick={() => setSortBy(option.value)}
+                                                                className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm transition-colors ${sortBy === option.value ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}
+                                                            >
+                                                                {option.label}
+                                                                {sortBy === option.value && <i className="fa-solid fa-check text-xs text-blue-600" aria-hidden="true"></i>}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <div className="my-3 border-t border-slate-100"></div>
+                                                    <div role="group" aria-labelledby="staff-announcement-date-label">
+                                                        <div className="mb-2 flex items-center justify-between px-2">
+                                                            <h3 id="staff-announcement-date-label" className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Date range</h3>
+                                                            {(dateFrom || dateTo) && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setDateFrom('');
+                                                                        setDateTo('');
+                                                                        setIsDatePickerOpen(false);
+                                                                    }}
+                                                                    className="text-xs font-semibold text-blue-700 hover:text-blue-800"
+                                                                >
+                                                                    Clear
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            aria-expanded={isDatePickerOpen}
+                                                            aria-controls="staff-announcement-date-picker"
+                                                            onClick={() => setIsDatePickerOpen((isOpen) => !isOpen)}
+                                                            className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-sm text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+                                                        >
+                                                            <span className="flex min-w-0 items-center gap-2">
+                                                                <i className="fa-regular fa-calendar text-blue-600" aria-hidden="true"></i>
+                                                                <span className="truncate">
+                                                                    {dateFrom
+                                                                        ? dateTo
+                                                                            ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
+                                                                            : `${formatDate(dateFrom)} – Select end date`
+                                                                        : 'Select date range'}
+                                                                </span>
+                                                            </span>
+                                                            <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+                                                        </button>
+                                                        {isDatePickerOpen && (
+                                                            <div id="staff-announcement-date-picker" className="mt-2 rounded-lg border border-slate-200 bg-white p-2">
+                                                                <AnnouncementDateRangePicker
+                                                                    startDate={dateFrom}
+                                                                    endDate={dateTo}
+                                                                    onChange={(startDate, endDate) => {
+                                                                        setDateFrom(startDate);
+                                                                        setDateTo(endDate);
+                                                                        if (endDate) setIsDatePickerOpen(false);
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="border-t border-slate-100 pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+                                                    <div role="group" aria-labelledby="staff-announcement-category-label">
+                                                        <h3 id="staff-announcement-category-label" className="mb-2 px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Category</h3>
+                                                        {announcementCategoryOptions.map((option) => (
+                                                            <button
+                                                                key={option.value}
+                                                                type="button"
+                                                                aria-pressed={categoryFilter === option.value}
+                                                                onClick={() => setCategoryFilter(option.value)}
+                                                                className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm transition-colors ${categoryFilter === option.value ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}
+                                                            >
+                                                                {option.label}
+                                                                {categoryFilter === option.value && <i className="fa-solid fa-check text-xs text-blue-600" aria-hidden="true"></i>}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
 
                                 <button
                                     type="button"
@@ -335,12 +496,12 @@ export default function StaffAnnouncements({
                                     <table className="w-full table-fixed text-left border-collapse min-w-[1000px]">
                                         <colgroup>
                                             <col className="w-12" />
-                                            <col className="w-[25%]" />
-                                            <col className="w-[15%]" />
-                                            <col className="w-[12%]" />
-                                            <col className="w-[12%]" />
-                                            <col className="w-[14%]" />
-                                            <col className="w-[22%]" />
+                                            <col className={activeTab === 'All' ? 'w-[20%]' : 'w-[25%]'} />
+                                            <col className={activeTab === 'All' ? 'w-[20%]' : 'w-[15%]'} />
+                                            <col className={activeTab === 'All' ? 'w-[18%]' : 'w-[12%]'} />
+                                            <col className={activeTab === 'All' ? 'w-[18%]' : 'w-[12%]'} />
+                                            <col className={activeTab === 'All' ? 'w-[24%]' : 'w-[14%]'} />
+                                            {activeTab !== 'All' && <col className="w-[22%]" />}
                                         </colgroup>
                                         <thead>
                                             <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-extrabold bg-slate-50/50">
@@ -352,7 +513,7 @@ export default function StaffAnnouncements({
                                                 <th className="px-4 py-3">Posted By</th>
                                                 <th className="py-3 pl-6 pr-4">Status</th>
                                                 <th className="whitespace-nowrap px-4 py-3">Date</th>
-                                                <th className="px-4 py-3 text-right">Actions</th>
+                                                {activeTab !== 'All' && <th className="px-4 py-3 text-right">Actions</th>}
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -386,68 +547,78 @@ export default function StaffAnnouncements({
                                                         </span>
                                                     </td>
                                                     <td className="whitespace-nowrap px-4 py-5 text-xs">{formatDate(announcement.date)}</td>
-                                                    <td className="px-4 py-5 text-right" onClick={(event) => event.stopPropagation()}>
-                                                        {activeTab === 'My Posts' && announcement.author_staff_id === staffId ? (
-                                                            <div className="flex justify-end gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => archiveAnnouncement(announcement)}
-                                                                    title="Archive announcement"
-                                                                    className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-2 text-[10px] font-bold text-amber-700 transition-colors hover:bg-amber-100"
-                                                                >
-                                                                    <i className="fa-solid fa-box-archive" aria-hidden="true"></i> Archive
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => openEditor(announcement)}
-                                                                    title="Edit announcement"
-                                                                    className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-2 text-[10px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
-                                                                >
-                                                                    <i className="fa-solid fa-pen" aria-hidden="true"></i> Edit
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setAnnouncementToDelete(announcement)}
-                                                                    title="Delete announcement"
-                                                                    className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-2 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
-                                                                >
-                                                                    <i className="fa-solid fa-trash" aria-hidden="true"></i> Delete
-                                                                </button>
-                                                            </div>
-                                                        ) : activeTab === 'Archived' && announcement.author_staff_id === staffId ? (
-                                                            <div className="flex justify-end gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => restoreAnnouncement(announcement)}
-                                                                    title="Unarchive announcement"
-                                                                    className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-2 text-[10px] font-bold text-amber-700 transition-colors hover:bg-amber-100"
-                                                                >
-                                                                    <i className="fa-solid fa-box-open" aria-hidden="true"></i> Unarchive
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            announcement.status === 'Draft' && announcement.author_staff_id === staffId ? (
-                                                                <div className="flex justify-end gap-2">
+                                                    {activeTab !== 'All' && (
+                                                        <td className="px-4 py-5 text-right" onClick={(event) => event.stopPropagation()}>
+                                                            {activeTab === 'My Posts' && announcement.author_staff_id === staffId ? (
+                                                                <div className="flex justify-end gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => archiveAnnouncement(announcement)}
+                                                                        title="Archive announcement"
+                                                                        className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-2 text-[10px] font-bold text-amber-700 transition-colors hover:bg-amber-100"
+                                                                    >
+                                                                        <i className="fa-solid fa-box-archive" aria-hidden="true"></i> Archive
+                                                                    </button>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => openEditor(announcement)}
-                                                                        className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-2 text-[11px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                                                                        title="Edit announcement"
+                                                                        className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-2 text-[10px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
                                                                     >
-                                                                        <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                                                                        Continue
+                                                                        <i className="fa-solid fa-pen" aria-hidden="true"></i> Edit
                                                                     </button>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => setAnnouncementToDelete(announcement)}
-                                                                        className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-2 text-[11px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                                                                        title="Delete announcement"
+                                                                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-2 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
                                                                     >
-                                                                        <i className="fa-solid fa-trash" aria-hidden="true"></i>
-                                                                        Remove
+                                                                        <i className="fa-solid fa-trash" aria-hidden="true"></i> Delete
                                                                     </button>
                                                                 </div>
-                                                            ) : null
-                                                        )}
-                                                    </td>
+                                                            ) : activeTab === 'Archived' && announcement.author_staff_id === staffId ? (
+                                                                <div className="flex justify-end gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => restoreAnnouncement(announcement)}
+                                                                        title="Unarchive announcement"
+                                                                        className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-2 text-[10px] font-bold text-amber-700 transition-colors hover:bg-amber-100"
+                                                                    >
+                                                                        <i className="fa-solid fa-box-open" aria-hidden="true"></i> Unarchive
+                                                                    </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setAnnouncementToDelete(announcement)}
+                                                                            title="Remove archived announcement"
+                                                                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-2 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                                                                        >
+                                                                            <i className="fa-solid fa-trash" aria-hidden="true"></i> Remove
+                                                                        </button>
+                                                                </div>
+                                                            ) : (
+                                                                announcement.status === 'Draft' && announcement.author_staff_id === staffId ? (
+                                                                    <div className="flex justify-end gap-2">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => openEditor(announcement)}
+                                                                            className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-2 text-[11px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                                                                        >
+                                                                            <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                                                            Continue
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setAnnouncementToDelete(announcement)}
+                                                                            className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-2 text-[11px] font-bold text-rose-700 transition-colors hover:bg-rose-100"
+                                                                        >
+                                                                            <i className="fa-solid fa-trash" aria-hidden="true"></i>
+                                                                            Remove
+                                                                        </button>
+                                                                    </div>
+                                                                ) : null
+                                                            )}
+                                                        </td>
+                                                    )}
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -490,7 +661,7 @@ export default function StaffAnnouncements({
                                     <input ref={statusInputRef} type="hidden" name="status" defaultValue={editingAnnouncement?.status === 'Draft' ? 'Draft' : 'Published'} />
                                     <input type="hidden" name="is_urgent" value="0" />
 
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 bg-white shrink-0 gap-3">
+                                    <div className="flex items-center px-4 sm:px-6 py-4 border-b border-slate-200 bg-white shrink-0">
                                         <div className="flex items-center gap-4">
                                             <button type="button" onClick={() => setIsEditorOpen(false)} className="text-slate-400 hover:text-slate-700">
                                                 <i className="fa-solid fa-arrow-left"></i>
@@ -499,41 +670,10 @@ export default function StaffAnnouncements({
                                                 {editingAnnouncement ? 'Edit announcement' : 'New announcement'}
                                             </h2>
                                         </div>
-                                        <div className="flex items-center gap-3 w-full sm:w-auto">
-                                            {(!editingAnnouncement || editingAnnouncement.status === 'Draft') && (
-                                                <button
-                                                    type="submit"
-                                                    formNoValidate
-                                                    disabled={processing}
-                                                    onClick={() => {
-                                                        if (statusInputRef.current) statusInputRef.current.value = 'Draft';
-                                                    }}
-                                                    className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                                                >
-                                                    Save as draft
-                                                </button>
-                                            )}
-                                            <button
-                                                type="submit"
-                                                disabled={processing}
-                                                onClick={() => {
-                                                        if (statusInputRef.current) {
-                                                        statusInputRef.current.value = 'Published';
-                                                    }
-                                                }}
-                                                className="flex-1 sm:flex-none px-4 py-2 bg-ctu-dark hover:bg-slate-800 text-white rounded-lg text-sm font-bold transition-colors disabled:opacity-50"
-                                            >
-                                                {processing
-                                                    ? 'Saving...'
-                                                    : (isUrgent || !isDepartmentOnly)
-                                                        ? 'Submit for approval'
-                                                        : (editingAnnouncement?.status === 'Draft' ? 'Publish' : editingAnnouncement ? 'Save changes' : 'Publish')}
-                                            </button>
-                                        </div>
                                     </div>
 
                                     <div className="flex-1 overflow-y-auto flex flex-col md:flex-row bg-white">
-                                        <div className="flex-1 p-4 sm:p-6 space-y-6 md:border-r border-slate-200">
+                                        <div className="flex-1 p-4 sm:p-6 space-y-6">
                                             <div>
                                                 <label htmlFor="title" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
                                                     Title <span className="text-rose-500">*</span>
@@ -604,54 +744,9 @@ export default function StaffAnnouncements({
                                                 {errors.image && <p className="mt-1 text-xs font-bold text-red-600">{errors.image}</p>}
                                             </div>
 
-                                            <div>
-                                                <label htmlFor="attachments" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                                                    Downloadable documents
-                                                </label>
-                                                <input
-                                                    id="attachments"
-                                                    type="file"
-                                                    name="attachments[]"
-                                                    multiple
-                                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
-                                                    onChange={(event) => setSelectedAttachmentNames(Array.from(event.currentTarget.files ?? [], (file) => file.name))}
-                                                    className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700 hover:file:bg-blue-100"
-                                                />
-                                                <p className="mt-1 text-[10px] text-slate-500">PDF, Office, OpenDocument, TXT or CSV · up to 10 MB each</p>
-                                                {selectedAttachmentNames.length > 0 && (
-                                                    <ul className="mt-2 space-y-1">
-                                                        {selectedAttachmentNames.map((name, index) => (
-                                                            <li key={`${name}-${index}`} className="break-all text-xs font-medium text-slate-700">{name}</li>
-                                                        ))}
-                                                    </ul>
-                                                )}
-                                                {editingAnnouncement?.attachments?.filter(({ path }) => !removedAttachmentPaths.includes(path)).map((attachment) => (
-                                                    <div key={attachment.path} className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
-                                                        <a href={attachment.url} target="_blank" rel="noreferrer" className="min-w-0 break-all text-xs font-semibold text-blue-700 hover:underline">
-                                                            {attachment.name}
-                                                        </a>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setRemovedAttachmentPaths((paths) => [...paths, attachment.path])}
-                                                            className="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    </div>
-                                                ))}
-                                                {removedAttachmentPaths.map((path) => (
-                                                    <input key={path} type="hidden" name="remove_attachments[]" value={path} />
-                                                ))}
-                                                {errors.attachments && <p className="mt-1 text-xs font-bold text-red-600">{errors.attachments}</p>}
-                                                {Object.entries(errors)
-                                                    .filter(([key]) => key.startsWith('attachments.'))
-                                                    .map(([key, error]) => (
-                                                        <p key={key} className="mt-1 text-xs font-bold text-red-600">{error}</p>
-                                                    ))}
-                                            </div>
                                         </div>
 
-                                        <div className="w-full md:w-[320px] bg-slate-50/50 p-4 sm:p-6 space-y-6 shrink-0">
+                                        <div className="w-full md:w-[320px] bg-slate-50/50 p-4 sm:p-6 space-y-6 shrink-0 md:self-start md:h-max md:border-l border-slate-200">
                                             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
                                                 <label htmlFor="category" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
                                                     Category <span className="text-rose-500">*</span>
@@ -776,6 +871,52 @@ export default function StaffAnnouncements({
                                                 )}
                                             </div>
 
+                                            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                                                <label htmlFor="attachments" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
+                                                    Downloadable documents
+                                                </label>
+                                                <input
+                                                    id="attachments"
+                                                    type="file"
+                                                    name="attachments[]"
+                                                    multiple
+                                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
+                                                    onChange={(event) => setSelectedAttachmentNames(Array.from(event.currentTarget.files ?? [], (file) => file.name))}
+                                                    className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-700 hover:file:bg-blue-100"
+                                                />
+                                                <p className="mt-1 text-[10px] text-slate-500">PDF, Office, OpenDocument, TXT or CSV · up to 10 MB each</p>
+                                                {selectedAttachmentNames.length > 0 && (
+                                                    <ul className="mt-2 space-y-1">
+                                                        {selectedAttachmentNames.map((name, index) => (
+                                                            <li key={`${name}-${index}`} className="break-all text-xs font-medium text-slate-700">{name}</li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                                {editingAnnouncement?.attachments?.filter(({ path }) => !removedAttachmentPaths.includes(path)).map((attachment) => (
+                                                    <div key={attachment.path} className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                                        <a href={attachment.url} target="_blank" rel="noreferrer" className="min-w-0 break-all text-xs font-semibold text-blue-700 hover:underline">
+                                                            {attachment.name}
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setRemovedAttachmentPaths((paths) => [...paths, attachment.path])}
+                                                            className="shrink-0 text-xs font-bold text-rose-600 hover:text-rose-800"
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                                {removedAttachmentPaths.map((path) => (
+                                                    <input key={path} type="hidden" name="remove_attachments[]" value={path} />
+                                                ))}
+                                                {errors.attachments && <p className="mt-1 text-xs font-bold text-red-600">{errors.attachments}</p>}
+                                                {Object.entries(errors)
+                                                    .filter(([key]) => key.startsWith('attachments.'))
+                                                    .map(([key, error]) => (
+                                                        <p key={key} className="mt-1 text-xs font-bold text-red-600">{error}</p>
+                                                    ))}
+                                            </div>
+
                                             {selectedCategory === 'Event' && (
                                                 <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
                                                     <h4 className="text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
@@ -872,6 +1013,35 @@ export default function StaffAnnouncements({
                                                 </div>
                                             )}
                                         </div>
+                                    </div>
+                                    <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-4 py-4 shrink-0 sm:flex-row sm:justify-end sm:px-6">
+                                        {(!editingAnnouncement || editingAnnouncement.status === 'Draft') && (
+                                            <button
+                                                type="submit"
+                                                formNoValidate
+                                                disabled={processing}
+                                                onClick={() => {
+                                                    if (statusInputRef.current) statusInputRef.current.value = 'Draft';
+                                                }}
+                                                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
+                                            >
+                                                Save as draft
+                                            </button>
+                                        )}
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            onClick={() => {
+                                                if (statusInputRef.current) statusInputRef.current.value = 'Published';
+                                            }}
+                                            className="w-full rounded-lg bg-ctu-dark px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 sm:w-auto"
+                                        >
+                                            {processing
+                                                ? 'Saving...'
+                                                : (isUrgent || !isDepartmentOnly)
+                                                    ? 'Submit for approval'
+                                                    : (editingAnnouncement?.status === 'Draft' ? 'Publish' : editingAnnouncement ? 'Save changes' : 'Publish')}
+                                        </button>
                                     </div>
                                     </>
                                 )}

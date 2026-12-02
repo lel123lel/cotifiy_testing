@@ -20,6 +20,7 @@ export default function Register() {
     // Password state
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [studentIdImages, setStudentIdImages] = useState<File[]>([]);
     const [strength, setStrength] = useState(0);
 
     useEffect(() => {
@@ -43,6 +44,10 @@ export default function Register() {
         setStrength(calculateStrength(val));
     };
 
+    const handleStudentIdImagesChange = (e: ChangeEvent<HTMLInputElement>) => {
+        setStudentIdImages(Array.from(e.target.files ?? []));
+    };
+
     // CHANGED: limit to 7 digits
     const handleStudentIdChange = (e: ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value.replace(/\D/g, '').slice(0, 7);
@@ -61,10 +66,14 @@ export default function Register() {
     // CHANGED: check for 7 digits
     const isStudentIdValid = formData.studentId.length === 7;
     const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email);
+    const isStudentIdImagesValid = studentIdImages.length === 2 && studentIdImages.every((image) =>
+        ['image/jpeg', 'image/png'].includes(image.type) && image.size <= 5 * 1024 * 1024,
+    );
     
     const isFormValid = 
         formData.name.trim() !== '' &&
         isStudentIdValid &&
+        isStudentIdImagesValid &&
         formData.college !== '' &&
         formData.course !== '' &&
         formData.year_level !== '' &&
@@ -339,6 +348,30 @@ export default function Register() {
                                                     <p className="mt-1.5 text-[10px] font-semibold text-slate-400">Student ID (e.g., 3230404)</p>
                                                 )}
                                             </div>
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="student_id_images" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-300">Upload Student ID (Front and Back) <span className="text-red-400">*</span></label>
+                                            <input
+                                                id="student_id_images"
+                                                name="student_id_images[]"
+                                                type="file"
+                                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                                multiple
+                                                required
+                                                onChange={handleStudentIdImagesChange}
+                                                className="block w-full rounded-xl border border-slate-600/50 bg-slate-900/60 p-3 text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-blue-500"
+                                            />
+                                            <p className="mt-1.5 text-[10px] font-semibold text-slate-400">Select exactly 2 JPG or PNG images (up to 5 MB each): front first, then back.</p>
+                                            {studentIdImages.length > 0 && (
+                                                <p className="mt-1.5 text-xs font-medium text-slate-300">
+                                                    {studentIdImages.length === 2
+                                                        ? `Front: ${studentIdImages[0].name} · Back: ${studentIdImages[1].name}`
+                                                        : `Selected ${studentIdImages.length}; choose exactly 2 images.`}
+                                                </p>
+                                            )}
+                                            {studentIdImages.some((image) => !['image/jpeg', 'image/png'].includes(image.type) || image.size > 5 * 1024 * 1024) && <p className="mt-1.5 text-xs font-bold text-red-400">Choose JPG or PNG images no larger than 5 MB each.</p>}
+                                            {(errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']) && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']}</p>}
                                         </div>
 
                                         {/* DEPARTMENT SELECTION */}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\DisableResponseCache;
+use App\Http\Middleware\EnsureStudentIdIsVerified;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->alias([
             'private-cache' => DisableResponseCache::class,
+            'student-id-verified' => EnsureStudentIdIsVerified::class,
         ]);
 
         $middleware->web(append: [

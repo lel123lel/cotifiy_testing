@@ -274,6 +274,8 @@ class AnnouncementController extends Controller
         return Conversation::query()
             ->whereNotNull('announcement_id')
             ->whereNotNull('client_id')
+            ->whereHas('announcement')
+            ->whereHas('client')
             ->with([
                 'announcement:id,title',
                 'client:id,name',

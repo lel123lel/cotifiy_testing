@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
 import StaffSidebar from './StaffSidebar';
 import StaffNotificationDropdown from './StaffNotificationDropdown';
 
@@ -25,137 +26,11 @@ type Announcement = {
     body?: string;
 };
 
-const summarizeAnnouncement = (body = '') => {
-    const text = body
-        .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/[`*_~>#]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-    if (!text) return 'No summary available.';
-    return text.length > 180 ? `${text.slice(0, 177).trimEnd()}...` : text;
-};
-
 const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
 });
-
-// ============ URGENCY HEATMAP LOGIC ============
-type UrgencyLevel = 'urgent' | 'soon' | 'info' | 'default';
-
-interface UrgencyTheme {
-    level: UrgencyLevel;
-    label: string;
-    spineColor: string;
-    badgeBg: string;
-    badgeText: string;
-    badgeBorder: string;
-    calendarBg: string;
-    calendarText: string;
-    pulse?: boolean;
-}
-
-// For Upcoming Events
-function getEventUrgencyTheme(event: UpcomingEvent): UrgencyTheme {
-    const now = new Date();
-    let eventStart: Date | null = null;
-    
-    if (event.event_date) {
-        const timeStr = event.start_time || '00:00';
-        eventStart = new Date(`${event.event_date}T${timeStr}`);
-    }
-
-    const diffMs = eventStart ? eventStart.getTime() - now.getTime() : 0;
-    const diffHours = diffMs / (1000 * 60 * 60);
-
-    if (eventStart && diffHours > 0 && diffHours <= 24) {
-        return {
-            level: 'urgent',
-            label: diffHours <= 1 ? 'Starting < 1 hr' : `Starting in ${Math.round(diffHours)} hrs`,
-            spineColor: 'bg-red-500',
-            badgeBg: 'bg-red-100',
-            badgeText: 'text-red-700',
-            badgeBorder: 'border-red-200',
-            calendarBg: 'bg-red-100',
-            calendarText: 'text-red-800',
-            pulse: true,
-        };
-    }
-
-    if (eventStart && diffHours > 24 && diffHours <= 168) {
-        const days = Math.ceil(diffHours / 24);
-        return {
-            level: 'soon',
-            label: `Starts in ${days} day${days === 1 ? '' : 's'}`,
-            spineColor: 'bg-amber-500',
-            badgeBg: 'bg-amber-100',
-            badgeText: 'text-amber-700',
-            badgeBorder: 'border-amber-200',
-            calendarBg: 'bg-amber-100',
-            calendarText: 'text-amber-800',
-        };
-    }
-
-    return {
-        level: 'default',
-        label: 'Upcoming',
-        spineColor: 'bg-purple-500',
-        badgeBg: 'bg-purple-100',
-        badgeText: 'text-purple-700',
-        badgeBorder: 'border-purple-200',
-        calendarBg: 'bg-purple-50',
-        calendarText: 'text-purple-800',
-    };
-}
-
-// For Recent Announcements
-function getAnnouncementUrgencyTheme(ann: Announcement): UrgencyTheme {
-    const titleLower = ann.title.toLowerCase();
-    const bodyLower = ann.body?.toLowerCase() || '';
-    
-    const goodNewsKeywords = ['dean', 'award', 'achieve', 'winner', 'honor', 'congrat', 'success', 'top', 'passed', 'excellence', 'champion'];
-    const isGoodNews = goodNewsKeywords.some(k => titleLower.includes(k) || bodyLower.includes(k));
-
-    if (isGoodNews) {
-        return {
-            level: 'info',
-            label: 'Good News',
-            spineColor: 'bg-emerald-500',
-            badgeBg: 'bg-emerald-100',
-            badgeText: 'text-emerald-700',
-            badgeBorder: 'border-emerald-200',
-            calendarBg: '',
-            calendarText: '',
-        };
-    }
-
-    if (ann.category === 'Event' || ann.category === 'Academic') {
-        return {
-            level: 'info',
-            label: ann.category === 'Event' ? 'Event' : 'Academic',
-            spineColor: 'bg-blue-500',
-            badgeBg: 'bg-blue-100',
-            badgeText: 'text-blue-700',
-            badgeBorder: 'border-blue-200',
-            calendarBg: '',
-            calendarText: '',
-        };
-    }
-
-    return {
-        level: 'default',
-        label: ann.category || 'Notice',
-        spineColor: 'bg-slate-400',
-        badgeBg: 'bg-slate-100',
-        badgeText: 'text-slate-700',
-        badgeBorder: 'border-slate-200',
-        calendarBg: '',
-        calendarText: '',
-    };
-}
 
 export default function StaffDashboard({
     recentAnnouncements = [],

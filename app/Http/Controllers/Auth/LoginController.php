@@ -81,6 +81,14 @@ class LoginController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
+        if (! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
+        if (in_array($user->student_id_verification_status, ['pending', 'rejected'], true)) {
+            return redirect()->route('client.id-verification.show');
+        }
+
         return redirect()->route('client.clientpage');
     }
 

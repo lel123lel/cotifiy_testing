@@ -47,6 +47,60 @@ test('the users page requires admin authentication', function () {
         ->assertRedirect(route('login'));
 });
 
+test('an admin can create a verified student account', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.users.store'), [
+            'name' => 'New Student',
+            'studentId' => 'STU-789',
+            'department' => 'College of Technology',
+            'course' => 'BSIT',
+            'year_level' => '2nd Year',
+            'email' => 'NEW-STUDENT@example.com',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])
+        ->assertRedirect();
+
+    $student = User::query()->where('email', 'new-student@example.com')->firstOrFail();
+    expect($student->name)->toBe('New Student')
+        ->and($student->studentId)->toBe('STU-789')
+        ->and($student->course)->toBe('BSIT')
+        ->and($student->year_level)->toBe('2nd Year')
+        ->and($student->email_verified_at)->not->toBeNull()
+        ->and(Hash::check('a-strong-password', $student->password))->toBeTrue();
+});
+
+test('student creation rejects a course that does not belong to the selected department', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->from(route('admin.users'))
+        ->post(route('admin.users.store'), [
+            'name' => 'New Student',
+            'studentId' => 'STU-789',
+            'department' => 'College of Education',
+            'course' => 'BSIT',
+            'year_level' => '2nd Year',
+            'email' => 'new-student@example.com',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])
+        ->assertRedirect(route('admin.users'))
+        ->assertSessionHasErrors('course');
+
+    expect(User::query()->count())->toBe(0);
+});
+
 test('an admin can view staff accounts from the staff page', function () {
     $admin = AdminUser::create([
         'name' => 'Site Admin',

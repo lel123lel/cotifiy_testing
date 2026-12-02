@@ -28,12 +28,15 @@ use Illuminate\Support\Carbon;
  * @property string|null $profile_photo_path
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property string $student_id_verification_status
+ * @property Carbon|null $student_id_verified_at
+ * @property string|null $student_id_rejection_reason
  * @property string $password
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'studentId', 'course', 'year_level', 'section', 'profile_photo_path'])]
+#[Fillable(['name', 'email', 'password', 'studentId', 'course', 'year_level', 'section', 'profile_photo_path', 'student_id_front_image_path', 'student_id_back_image_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -101,6 +104,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'student_id_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

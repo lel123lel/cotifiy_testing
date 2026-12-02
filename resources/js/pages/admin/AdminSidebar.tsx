@@ -220,7 +220,6 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
                         </span>
                         <span className={`min-w-0 whitespace-nowrap overflow-hidden transition-[width,opacity] duration-300 ${isExpanded ? 'md:w-auto md:opacity-100' : 'md:w-0 md:opacity-0'}`}>
                             <span className="block truncate text-[15px] font-extrabold text-white">Admin</span>
-                            <span className="block truncate text-xs font-semibold text-slate-400">Registrar&apos;s Office</span>
                         </span>
                     </div>
 

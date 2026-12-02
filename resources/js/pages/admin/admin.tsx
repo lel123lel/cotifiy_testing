@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import AnnouncementPage, { type Announcement } from '../functions/announcementpage';
-import { summarizeAnnouncement } from '../announcementUtils';
+import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 
@@ -100,65 +100,18 @@ export default function admin({
                     from { opacity: 0; transform: scale(0.95); }
                     to { opacity: 1; transform: scale(1); }
                 }
-
-                @keyframes move-around-1 {
-                    0% { transform: translate(0, 0) rotate(0deg); }
-                    25% { transform: translate(-15vw, 10vh) rotate(15deg); }
-                    50% { transform: translate(-5vw, 25vh) rotate(-10deg); }
-                    75% { transform: translate(10vw, 15vh) rotate(5deg); }
-                    100% { transform: translate(0, 0) rotate(0deg); }
-                }
-                @keyframes move-around-2 {
-                    0% { transform: translate(0, 0) rotate(0deg); }
-                    25% { transform: translate(10vw, -15vh) rotate(-20deg); }
-                    50% { transform: translate(-20vw, -10vh) rotate(10deg); }
-                    75% { transform: translate(-10vw, 15vh) rotate(-5deg); }
-                    100% { transform: translate(0, 0) rotate(0deg); }
-                }
-                @keyframes move-around-3 {
-                    0% { transform: translate(0, 0) rotate(0deg) scale(1); }
-                    33% { transform: translate(15vw, -20vh) rotate(45deg) scale(1.2); }
-                    66% { transform: translate(-15vw, 10vh) rotate(90deg) scale(0.8); }
-                    100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+                @keyframes pulse-urgent {
+                    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+                    50% { opacity: 0.9; box-shadow: 0 0 0 4px rgba(220, 38, 38, 0); }
                 }
 
                 .animate-fade-up { animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
                 .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; opacity: 0; }
                 .animate-scale-in { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
-
-                .shape-move-1 { animation: move-around-1 25s ease-in-out infinite; }
-                .shape-move-2 { animation: move-around-2 30s ease-in-out infinite; }
-                .shape-move-3 { animation: move-around-3 35s ease-in-out infinite; }
-
-                .clip-hexagon { clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); }
-                .clip-octagon { clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); }
-
-                /* Fix: hide horizontal overflow on mobile */
-                @media (max-width: 767px) {
-                    .mobile-scroll-x {
-                        -webkit-overflow-scrolling: touch;
-                        scrollbar-width: thin;
-                    }
-                }
+                .animate-pulse-urgent { animation: pulse-urgent 2.5s ease-in-out infinite; }
             `}</style>
 
             <div className="font-sans text-slate-800 bg-slate-50 antialiased h-screen flex overflow-hidden relative">
-
-                {/* MOVING SHAPES BACKGROUND */}
-                <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-                    <div className="absolute top-[10%] left-[10%] w-[30rem] h-[30rem] bg-blue-500/5 rounded-full blur-3xl shape-move-1"></div>
-                    <div className="absolute bottom-[10%] right-[10%] w-[35rem] h-[35rem] bg-indigo-500/5 rounded-full blur-3xl shape-move-2"></div>
-                    <div className="absolute top-[15%] right-[15%] w-[25rem] h-[25rem] border-[2px] border-blue-500/10 rounded-full shape-move-1"></div>
-                    <div className="absolute bottom-[20%] left-[10%] w-32 h-32 border-[3px] border-indigo-500/10 rounded-full shape-move-2"></div>
-                    <div className="absolute top-[60%] right-[30%] w-20 h-20 border-[2px] border-blue-500/15 rounded-full shape-move-3"></div>
-                    <div className="absolute top-[20%] left-[30%] w-40 h-40 bg-blue-500/5 clip-hexagon shape-move-2"></div>
-                    <div className="absolute bottom-[15%] right-[20%] w-56 h-56 border-[3px] border-indigo-500/10 clip-hexagon shape-move-1 bg-transparent">
-                        <div className="w-full h-full bg-blue-500/5 clip-hexagon scale-[0.95]"></div>
-                    </div>
-                    <div className="absolute top-[45%] left-[15%] w-32 h-32 bg-indigo-500/5 clip-octagon shape-move-3"></div>
-                    <div className="absolute top-[70%] right-[10%] w-28 h-28 border-[2px] border-blue-500/10 rotate-45 shape-move-2"></div>
-                    <div className="absolute bottom-[10%] left-[40%] w-16 h-16 bg-indigo-500/5 rotate-12 shape-move-3"></div>
-                </div>
 
                 <AdminSidebar
                     activePage="dashboard"
@@ -171,130 +124,166 @@ export default function admin({
                 <div className="flex-1 flex flex-col bg-transparent overflow-hidden relative w-full z-10 min-w-0">
 
                     {/* TOP BAR */}
-                    <header className="h-16 sm:h-20 bg-transparent border-b border-slate-200/50 flex items-center justify-between px-4 sm:px-6 shrink-0 z-20 gap-3">
+                    <header className="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-20">
                         <div className="flex items-center gap-3 min-w-0">
                             <button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                                 aria-label="Toggle sidebar"
-                                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors md:hidden shrink-0"
+                                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors md:hidden"
                             >
                                 <i className="fa-solid fa-bars"></i>
                             </button>
-                            <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">Dashboard</h2>
+                            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight hidden sm:block">Admin Dashboard</h2>
                         </div>
 
-                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                        <div className="flex items-center gap-3 sm:gap-4">
                             <AdminNotificationDropdown />
                         </div>
                     </header>
 
-                    <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-
-                        <section className="mb-6 sm:mb-8 animate-fade-up">
-
-                            {/* STATS ROW */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6 sm:mb-8">
-                                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
-                                    <p className="text-xs sm:text-sm font-semibold text-slate-500 mb-1">Published this month</p>
+                    <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+                        <section className="mb-8 animate-fade-up max-w-[1200px] mx-auto">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+                                <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-white p-6 border border-blue-100 shadow-sm">
+                                    <p className="text-sm font-bold text-blue-600 mb-2 uppercase tracking-wider">Published this month</p>
                                     <div className="flex items-end justify-between">
-                                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{publishedThisMonthCount}</h3>
-                                        <span className={`text-[10px] sm:text-xs font-bold mb-1 ${publishedChangeFromLastMonth > 0 ? 'text-emerald-600' : publishedChangeFromLastMonth < 0 ? 'text-red-600' : 'text-slate-500'}`}>
-                                            {publishedChangeFromLastMonth > 0 ? '+' : ''}{publishedChangeFromLastMonth} vs last month
-                                        </span>
+                                        <h3 className="text-4xl font-extrabold text-slate-900">{publishedThisMonthCount}</h3>
+                                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center mb-1">
+                                            <i className="fa-solid fa-bullhorn"></i>
+                                        </div>
+                                    </div>
+                                    <p className={`mt-3 text-xs font-bold ${publishedChangeFromLastMonth > 0 ? 'text-emerald-600' : publishedChangeFromLastMonth < 0 ? 'text-red-600' : 'text-slate-500'}`}>
+                                        {publishedChangeFromLastMonth > 0 ? '+' : ''}{publishedChangeFromLastMonth} vs last month
+                                    </p>
+                                </div>
+                                <div className="rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 to-white p-6 shadow-sm">
+                                    <p className="text-sm font-bold text-purple-600 mb-2 uppercase tracking-wider">Upcoming events</p>
+                                    <div className="flex items-end justify-between">
+                                        <h3 className="text-4xl font-extrabold text-slate-900">{eventCount}</h3>
+                                        <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center mb-1">
+                                            <i className="fa-regular fa-calendar"></i>
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
-                                    <p className="text-xs sm:text-sm font-semibold text-slate-500 mb-1">Upcoming events</p>
+                                <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-6 shadow-sm">
+                                    <p className="text-sm font-bold text-emerald-600 mb-2 uppercase tracking-wider">Active students</p>
                                     <div className="flex items-end justify-between">
-                                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{eventCount}</h3>
+                                        <h3 className="text-4xl font-extrabold text-slate-900">{activeStudentCount}</h3>
+                                        <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mb-1">
+                                            <i className="fa-solid fa-users"></i>
+                                        </div>
                                     </div>
-                                </div>
-                                <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
-                                    <p className="text-xs sm:text-sm font-semibold text-slate-500 mb-1">Active students</p>
-                                    <div className="flex items-end justify-between">
-                                        <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{activeStudentCount}</h3>
-                                        <span className="text-[10px] sm:text-xs font-bold text-emerald-600 mb-1">currently logged in</span>
-                                    </div>
+                                    <p className="mt-3 text-xs font-bold text-emerald-600">Currently logged in</p>
                                 </div>
                             </div>
 
-                            {/* RECENT ANNOUNCEMENTS AND UPCOMING EVENTS */}
-                            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                                 <div className="min-w-0 space-y-6 lg:col-span-2">
-                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between lg:min-h-[80px]">
+                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
-                                            <h3 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Recent Announcements from All Departments</h3>
+                                            <h3 className="text-xl font-extrabold text-slate-900 tracking-tight sm:text-2xl">Recent Announcements from All Departments</h3>
                                             <p className="mt-1 text-sm text-slate-500">Latest updates shared by departments across campus.</p>
                                         </div>
-                                        <Link href="/admin/announcements" className="shrink-0 text-sm font-bold text-blue-600 transition-colors hover:text-blue-700 hover:underline">View all</Link>
+                                        <Link href="/admin/announcements" className="shrink-0 text-sm font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors">
+                                            View all
+                                        </Link>
                                     </div>
 
-                                    <div className="divide-y divide-slate-200 border-y border-slate-200 bg-white/90">
+                                    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                                         {recentAnnouncements.length === 0 ? (
-                                            <p className="flex min-h-[88px] items-center justify-center text-center text-sm font-medium text-slate-500">No announcements yet.</p>
-                                        ) : recentAnnouncements.map((announcement) => (
-                                            <button
-                                                key={announcement.id}
-                                                type="button"
-                                                onClick={() => setSelectedAnnouncement(announcement)}
-                                                aria-label={`View announcement: ${announcement.title}`}
-                                                className="group grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ctu-lightblue sm:grid-cols-[3.5rem_minmax(0,1fr)_9rem] sm:gap-y-0 sm:px-3"
-                                            >
-                                                <div className="row-span-2 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 sm:row-span-1">
-                                                    {announcement.image_url ? (
-                                                        <img src={announcement.image_url} alt="" className="h-full w-full object-cover" />
-                                                    ) : (
-                                                        <i className="fa-regular fa-newspaper text-xl text-slate-400" aria-hidden="true"></i>
-                                                    )}
+                                            <p className="py-8 text-center text-sm font-medium text-slate-500">No announcements yet.</p>
+                                        ) : recentAnnouncements.map((announcement) => {
+                                            const urgency = getAnnouncementUrgencyTheme(announcement);
+
+                                            return (
+                                                <div key={announcement.id} className="group relative bg-white">
+                                                    <div className={`absolute left-0 top-0 bottom-0 w-1 ${urgency.spineColor}`} />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedAnnouncement(announcement)}
+                                                        aria-label={`View announcement: ${announcement.title}`}
+                                                        className="grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b border-slate-100 p-4 text-left transition-colors last:border-0 hover:bg-slate-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 sm:grid-cols-[3.5rem_minmax(0,1fr)_9rem] sm:gap-y-0 sm:px-5"
+                                                    >
+                                                        <div className="row-span-2 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white sm:row-span-1">
+                                                            {announcement.image_url ? (
+                                                                <img src={announcement.image_url} alt="" className="h-full w-full object-cover" />
+                                                            ) : (
+                                                                <i className="fa-regular fa-newspaper text-xl text-slate-400" aria-hidden="true"></i>
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0 flex-1">
+                                                            <h4 className="line-clamp-1 text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-600 sm:text-base">
+                                                                {announcement.title}
+                                                            </h4>
+                                                            <p className="mt-1 line-clamp-2 text-sm text-slate-600">{summarizeAnnouncement(announcement.body)}</p>
+                                                        </div>
+                                                        <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:col-start-3 sm:flex-col sm:items-end sm:gap-1">
+                                                            <span className={`rounded border px-2 py-0.5 font-bold uppercase ${urgency.badgeBg} ${urgency.badgeText} ${urgency.badgeBorder}`}>
+                                                                {urgency.label}
+                                                            </span>
+                                                            <span className="font-medium text-slate-500">{formatDate(announcement.date)}</span>
+                                                            {announcement.posted_by && (
+                                                                <span className="max-w-full whitespace-normal break-words text-slate-500 sm:text-right">Posted by {announcement.posted_by}</span>
+                                                            )}
+                                                        </div>
+                                                    </button>
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <h5 className="line-clamp-1 text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-ctu-lightblue sm:text-base">
-                                                        {announcement.title}
-                                                    </h5>
-                                                    <p className="mt-1 line-clamp-2 text-sm text-slate-600">{summarizeAnnouncement(announcement.body)}</p>
-                                                </div>
-                                                <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:col-start-3 sm:flex-col sm:items-end sm:gap-1">
-                                                    <span className="font-bold uppercase text-ctu-lightblue">{announcement.category || 'General'}</span>
-                                                    <span className="font-medium text-slate-500">{formatDate(announcement.date)}</span>
-                                                    {announcement.posted_by && (
-                                                        <span className="max-w-full whitespace-normal break-words text-slate-500 sm:text-right">Posted by {announcement.posted_by}</span>
-                                                    )}
-                                                </div>
-                                            </button>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 </div>
 
                                 <div className="min-w-0 space-y-6">
-                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between lg:min-h-[80px]">
-                                        <div>
-                                            <h3 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Upcoming Events</h3>
-                                            <p className="mt-1 text-sm text-slate-500">Latest updates shared by departments across campus.</p>
-                                        </div>
-                                        <Link href="/admin/events" className="shrink-0 text-sm font-bold text-violet-600 transition-colors hover:text-violet-700">+ New</Link>
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">Upcoming Events</h3>
+                                        <Link href="/admin/events" className="text-sm font-bold text-purple-600 hover:text-purple-700 hover:underline transition-colors">
+                                            + New
+                                        </Link>
                                     </div>
 
+                                    <div className="space-y-4">
+                                        {upcomingEvents.length === 0 ? (
+                                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                                                <p className="text-sm font-medium text-slate-500">No upcoming events scheduled.</p>
+                                            </div>
+                                        ) : upcomingEvents.map((event) => {
+                                            const urgency = getEventUrgencyTheme(event);
+                                            const eventDate = new Date(`${event.event_date}T00:00:00`);
 
-                                    {upcomingEvents.length === 0 ? (
-                                        <div className="flex min-h-[88px] items-center justify-center rounded-2xl border border-dashed border-blue-200 bg-white/70 p-4 text-center">
-                                            <p className="text-sm font-medium text-slate-500">No upcoming events scheduled.</p>
-                                        </div>
-                                    ) : (
-                                        <div className="divide-y divide-slate-200 border-y border-slate-200 bg-white/90">
-                                            {upcomingEvents.map((event) => (
-                                                <div key={event.id} className="group flex items-start gap-3 px-3 py-4 transition-colors hover:bg-slate-50 sm:gap-4">
-                                                    <div className="h-fit min-w-[44px] shrink-0 rounded-lg bg-slate-100 p-2 text-center sm:min-w-[50px]">
-                                                        <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-500 sm:text-[10px]">{new Date(`${event.event_date}T00:00:00`).toLocaleDateString(undefined, { month: 'short' })}</p>
-                                                        <p className="mt-0.5 text-lg font-black leading-none text-slate-800 sm:text-xl">{new Date(`${event.event_date}T00:00:00`).getDate()}</p>
+                                            return (
+                                                <div key={event.id} className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                                                    <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${urgency.spineColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
+                                                    <div className={`flex min-w-[64px] shrink-0 flex-col items-center justify-center rounded-xl p-3 ${urgency.calendarBg} ${urgency.calendarText}`}>
+                                                        <span className="text-[10px] font-extrabold uppercase tracking-widest">{eventDate.toLocaleDateString(undefined, { month: 'short' })}</span>
+                                                        <span className="mt-1 text-2xl font-black leading-none">{eventDate.getDate()}</span>
                                                     </div>
-                                                    <div className="min-w-0 pt-1">
-                                                        <p className="mb-1 line-clamp-1 text-xs font-bold text-slate-900 transition-colors group-hover:text-ctu-lightblue sm:text-sm">{event.title}</p>
-                                                        {event.location && <p className="line-clamp-1 text-xs text-slate-500">{event.location}</p>}
+
+                                                    <div className="min-w-0 flex-1 pt-1">
+                                                        <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                                            <span className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${urgency.badgeBg} ${urgency.badgeText} ${urgency.badgeBorder} ${urgency.pulse ? 'animate-pulse' : ''}`}>
+                                                                {urgency.pulse && <span className="relative flex h-1.5 w-1.5">
+                                                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                                                                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-600"></span>
+                                                                </span>}
+                                                                {urgency.label}
+                                                            </span>
+                                                        </div>
+                                                        <h4 className="mb-1 line-clamp-2 text-base font-bold text-slate-900 transition-colors group-hover:text-purple-700">
+                                                            {event.title}
+                                                        </h4>
+                                                        <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                                                            <i className="fa-regular fa-clock opacity-70"></i>
+                                                            {event.start_time || '8:00 AM'}
+                                                        </p>
+                                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                                                            <i className="fa-solid fa-location-dot opacity-70"></i>
+                                                            {event.location || 'TBA'}
+                                                        </p>
                                                     </div>
                                                 </div>
-                                            ))}
-                                        </div>
-                                    )}
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                             </div>
                         </section>
