@@ -6,12 +6,14 @@ import ClientNavbar from './ClientNavbar';
 interface Announcement {
     id: number;
     title: string;
-    category: 'Academic' | 'Event' | 'General' ;
+    category: 'Academic' | 'Event' | 'General';
     posted_by_office: string;
     date: string;
     content: string;
     content_html: string;
     image: string | null;
+    /** NEW: multiple images. Falls back to [image] when absent. */
+    images?: string[] | null;
     event_date: string | null;
     start_time: string | null;
     end_time: string | null;
@@ -53,7 +55,7 @@ interface UrgencyTheme {
 function getUrgencyTheme(ann: Announcement): UrgencyTheme {
     const now = new Date();
     let eventStart: Date | null = null;
-    
+
     if (ann.event_date) {
         const timeStr = ann.start_time || '00:00';
         eventStart = new Date(`${ann.event_date}T${timeStr}`);
@@ -117,7 +119,7 @@ function getUrgencyTheme(ann: Announcement): UrgencyTheme {
     const contentLower = ann.content.toLowerCase();
     const goodNewsKeywords = ['dean', 'award', 'achieve', 'winner', 'honor', 'congrat', 'success', 'top', 'passed', 'excellence', 'champion'];
     const isGoodNews = goodNewsKeywords.some(k => titleLower.includes(k) || contentLower.includes(k));
-    
+
     if (isGoodNews) {
         return {
             level: 'good_news',
@@ -153,6 +155,13 @@ function getUrgencyTheme(ann: Announcement): UrgencyTheme {
     };
 }
 
+// ============ IMAGE HELPERS ============
+function getAnnouncementImages(ann: Announcement): string[] {
+    if (ann.images && ann.images.length > 0) return ann.images;
+    if (ann.image) return [ann.image];
+    return [];
+}
+
 export default function ClientHome({
     announcements = [],
     upcomingEvents = [],
@@ -169,7 +178,7 @@ export default function ClientHome({
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
     const [activeFilter, setActiveFilter] = useState<
-        'all' | 'Academic' | 'Event' | 'General' 
+        'all' | 'Academic' | 'Event' | 'General'
     >('all');
 
     const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -178,6 +187,10 @@ export default function ClientHome({
     // State for Hero Auto Carousel
     const [heroIndex, setHeroIndex] = useState(0);
     const [isHeroHovered, setIsHeroHovered] = useState(false);
+
+    // ============ LIGHTBOX STATE ============
+    const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
+    const lightboxOpen = lightbox !== null;
 
     useEffect(() => {
         const intervalId = window.setInterval(() => setCurrentTime(new Date()), 60_000);
@@ -215,7 +228,33 @@ export default function ClientHome({
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
-    
+
+    // Lightbox keyboard + scroll lock
+    useEffect(() => {
+        if (!lightboxOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setLightbox(null);
+            if (e.key === 'ArrowRight') {
+                setLightbox((lb) =>
+                    lb ? { ...lb, index: (lb.index + 1) % lb.images.length } : lb
+                );
+            }
+            if (e.key === 'ArrowLeft') {
+                setLightbox((lb) =>
+                    lb
+                        ? { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length }
+                        : lb
+                );
+            }
+        };
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKey);
+        return () => {
+            document.body.style.overflow = 'unset';
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [lightboxOpen]);
+
     const filteredAnnouncements = useMemo(() => {
         let result = announcements.filter((announcement) => {
             return activeFilter === 'all' || announcement.category === activeFilter;
@@ -236,7 +275,6 @@ export default function ClientHome({
         return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level === 'urgent');
     }, [filteredAnnouncements]);
 
-    // In this layout, everything goes to the main feed below the hero
     const feedAnnouncements = useMemo(() => {
         return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level !== 'urgent');
     }, [filteredAnnouncements]);
@@ -299,6 +337,12 @@ export default function ClientHome({
             case 'General': return 'bg-slate-100 text-slate-700 border-slate-200';
             default: return 'bg-slate-100 text-slate-700 border-slate-200';
         }
+    };
+
+    // Open lightbox for a given announcement at a given index
+    const openLightbox = (e: React.MouseEvent, images: string[], index: number) => {
+        e.stopPropagation();
+        setLightbox({ images, index });
     };
 
     return (
@@ -403,6 +447,7 @@ export default function ClientHome({
                                             >
                                                 {urgentAnnouncements.map((ann) => {
                                                     const urgency = getUrgencyTheme(ann);
+                                                    const imgs = getAnnouncementImages(ann);
                                                     return (
                                                         <div 
                                                             key={ann.id}
@@ -438,20 +483,13 @@ export default function ClientHome({
                                                                 </div>
                                                             </div>
 
-                                                            {ann.image && (
-                                                                <div className="md:w-1/2 shrink-0 bg-slate-900 relative min-h-[250px] md:min-h-full overflow-hidden flex items-center justify-center">
-                                                                    <img 
-                                                                        src={ann.image} 
-                                                                        alt="" 
-                                                                        aria-hidden="true"
-                                                                        className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-40" 
-                                                                    />
-                                                                    <div className="absolute inset-0 bg-black/10" />
-                                                                    
-                                                                    <img 
-                                                                        src={ann.image} 
-                                                                        alt={ann.title} 
-                                                                        className="relative z-10 max-h-[350px] w-auto max-w-full object-contain drop-shadow-2xl" 
+                                                            {/* Hero gallery */}
+                                                            {imgs.length > 0 && (
+                                                                <div className="md:w-1/2 shrink-0 bg-slate-900 relative min-h-[250px] md:min-h-full overflow-hidden">
+                                                                    <HeroGallery
+                                                                        images={imgs}
+                                                                        title={ann.title}
+                                                                        onOpen={(i) => setLightbox({ images: imgs, index: i })}
                                                                     />
                                                                 </div>
                                                             )}
@@ -464,18 +502,18 @@ export default function ClientHome({
                                                 <>
                                                     <button 
                                                         onClick={(e) => { e.stopPropagation(); setHeroIndex((prev) => (prev === 0 ? urgentAnnouncements.length - 1 : prev - 1)); }}
-                                                        className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-sm text-slate-800 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
+                                                        className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-sm text-slate-800 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white z-20"
                                                     >
                                                         <i className="fa-solid fa-chevron-left text-sm"></i>
                                                     </button>
                                                     <button 
                                                         onClick={(e) => { e.stopPropagation(); setHeroIndex((prev) => (prev + 1) % urgentAnnouncements.length); }}
-                                                        className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-sm text-slate-800 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
+                                                        className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 backdrop-blur-sm text-slate-800 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white z-20"
                                                     >
                                                         <i className="fa-solid fa-chevron-right text-sm"></i>
                                                     </button>
 
-                                                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+                                                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
                                                         {urgentAnnouncements.map((_, idx) => (
                                                             <button
                                                                 key={idx}
@@ -489,77 +527,71 @@ export default function ClientHome({
                                         </div>
                                     )}
 
-                                    {/* STANDARD ANNOUNCEMENTS FEED (1 Column with Square Image) */}
-                                    {feedAnnouncements.length > 0 && <div className="grid grid-cols-1 gap-4">
-                                        {feedAnnouncements.map((ann) => {
-                                            const urgency = getUrgencyTheme(ann);
-                                            return (
-                                            <div
-                                                key={ann.id}
-                                                onClick={() => router.visit(`/client/announcements/${ann.id}`)}
-                                                className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md cursor-pointer group ${urgency.bgTint}`}
-                                            >
-                                                {/* Heatmap Top Border */}
-                                                <div className={`h-1.5 w-full ${urgency.bannerColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
+                                    {/* STANDARD ANNOUNCEMENTS FEED */}
+                                    {feedAnnouncements.length > 0 && (
+                                        <div className="grid grid-cols-1 gap-4">
+                                            {feedAnnouncements.map((ann) => {
+                                                const urgency = getUrgencyTheme(ann);
+                                                const imgs = getAnnouncementImages(ann);
+                                                return (
+                                                <div
+                                                    key={ann.id}
+                                                    onClick={() => router.visit(`/client/announcements/${ann.id}`)}
+                                                    className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md cursor-pointer group ${urgency.bgTint}`}
+                                                >
+                                                    {/* Heatmap Top Border */}
+                                                    <div className={`h-1.5 w-full ${urgency.bannerColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
 
-                                                {/* Social Header */}
-                                                <div className="flex items-start justify-between p-4 pb-2">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 font-bold">
-                                                            {ann.posted_by_office.charAt(0).toUpperCase()}
-                                                        </div>
-                                                        <div>
-                                                            <div className="flex items-center gap-1">
-                                                                <h4 className="text-sm font-bold text-slate-900 hover:underline">
-                                                                    {ann.posted_by_office}
-                                                                </h4>
-                                                                <i className="fa-solid fa-circle-check text-[12px] text-blue-500" title="Verified"></i>
+                                                    {/* Social Header */}
+                                                    <div className="flex items-start justify-between p-4 pb-2">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 font-bold">
+                                                                {ann.posted_by_office.charAt(0).toUpperCase()}
                                                             </div>
-                                                            <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                                                                <span>{formatDate(ann.date)}</span>
-                                                                <span>·</span>
-                                                                <i className="fa-solid fa-globe text-[10px]"></i>
+                                                            <div>
+                                                                <div className="flex items-center gap-1">
+                                                                    <h4 className="text-sm font-bold text-slate-900 hover:underline">
+                                                                        {ann.posted_by_office}
+                                                                    </h4>
+                                                                    <i className="fa-solid fa-circle-check text-[12px] text-blue-500" title="Verified"></i>
+                                                                </div>
+                                                                <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                                                                    <span>{formatDate(ann.date)}</span>
+                                                                    <span>·</span>
+                                                                    <i className="fa-solid fa-globe text-[10px]"></i>
+                                                                </div>
                                                             </div>
                                                         </div>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className={`rounded px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${urgency.badgeBg} ${urgency.badgeText} border ${urgency.badgeBorder}`}>
+                                                                {urgency.label}
+                                                            </span>
+                                                        </div>
                                                     </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className={`rounded px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${urgency.badgeBg} ${urgency.badgeText} border ${urgency.badgeBorder}`}>
-                                                            {urgency.label}
-                                                        </span>
+
+                                                    {/* Caption / Text Content */}
+                                                    <div className="px-4 pb-3">
+                                                        <h3 className="text-[17px] font-bold text-slate-900 leading-tight mb-2 line-clamp-2">
+                                                            {ann.title}
+                                                        </h3>
+                                                        <div dangerouslySetInnerHTML={{ __html: ann.content_html }} className="text-[14px] text-slate-700 leading-relaxed line-clamp-3 [&_p]:mb-0" />
                                                     </div>
+
+                                                    {/* GALLERY */}
+                                                    {imgs.length > 0 && (
+                                                        <div className="border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                                                            <FeedGallery
+                                                                images={imgs}
+                                                                title={ann.title}
+                                                                onOpen={(i) => setLightbox({ images: imgs, index: i })}
+                                                                onVisit={() => router.visit(`/client/announcements/${ann.id}`)}
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </div>
-
-                                                {/* Caption / Text Content */}
-                                                <div className="px-4 pb-3">
-                                                    <h3 className="text-[17px] font-bold text-slate-900 leading-tight mb-2 line-clamp-2">
-                                                        {ann.title}
-                                                    </h3>
-                                                    <div dangerouslySetInnerHTML={{ __html: ann.content_html }} className="text-[14px] text-slate-700 leading-relaxed line-clamp-3 [&_p]:mb-0" />
-                                                </div>
-
-                                                {/* SQUARE Image Container */}
-                                                {ann.image && (
-                                                    <div className="w-full aspect-square bg-slate-900 relative overflow-hidden flex items-center justify-center border-t border-slate-100">
-                                                        {/* Blurred Background to fill empty space */}
-                                                        <img 
-                                                            src={ann.image} 
-                                                            alt="" 
-                                                            className="absolute inset-0 h-full w-full scale-110 object-cover blur-md opacity-50" 
-                                                        />
-                                                        <div className="absolute inset-0 bg-black/10" />
-                                                        
-                                                        {/* Sharp Image */}
-                                                        <img 
-                                                            src={ann.image} 
-                                                            alt={ann.title} 
-                                                            className="relative z-10 h-full w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-105" 
-                                                        />
-                                                    </div>
-                                                )}
-
-                                            </div>
-                                        )})}
-                                    </div>}
+                                            )})}
+                                        </div>
+                                    )}
 
                                     {filteredAnnouncements.length === 0 && (
                                         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
@@ -683,7 +715,271 @@ export default function ClientHome({
                         </div>
                     </main>
                 </div>
+
+                {/* ============ LIGHTBOX ============ */}
+                {lightbox && (
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm animate-fade-in"
+                        onClick={() => setLightbox(null)}
+                    >
+                        <button
+                            className="absolute top-5 right-5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                            onClick={(e) => { e.stopPropagation(); setLightbox(null); }}
+                            aria-label="Close image"
+                        >
+                            <i className="fa-solid fa-xmark text-lg"></i>
+                        </button>
+
+                        {/* Counter */}
+                        <div className="absolute top-5 left-5 z-10 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                            {lightbox.index + 1} / {lightbox.images.length}
+                        </div>
+
+                        {lightbox.images.length > 1 && (
+                            <>
+                                <button
+                                    className="absolute left-3 sm:left-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setLightbox((lb) =>
+                                            lb ? { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length } : lb
+                                        );
+                                    }}
+                                    aria-label="Previous image"
+                                >
+                                    <i className="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <button
+                                    className="absolute right-3 sm:right-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setLightbox((lb) =>
+                                            lb ? { ...lb, index: (lb.index + 1) % lb.images.length } : lb
+                                        );
+                                    }}
+                                    aria-label="Next image"
+                                >
+                                    <i className="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </>
+                        )}
+
+                        <img
+                            src={lightbox.images[lightbox.index]}
+                            alt={`Image ${lightbox.index + 1}`}
+                            className="max-h-[90vh] max-w-full rounded-lg object-contain animate-pop-in cursor-default shadow-2xl"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+
+                        {/* Thumbnail strip */}
+                        {lightbox.images.length > 1 && (
+                            <div className="absolute bottom-5 left-1/2 z-10 flex max-w-[90vw] -translate-x-1/2 gap-2 overflow-x-auto rounded-xl bg-white/10 p-2 backdrop-blur-md">
+                                {lightbox.images.map((img, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={(e) => { e.stopPropagation(); setLightbox((lb) => (lb ? { ...lb, index: i } : lb)); }}
+                                        className={`h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${
+                                            i === lightbox.index ? 'ring-2 ring-white scale-105' : 'opacity-60 hover:opacity-100'
+                                        }`}
+                                    >
+                                        <img src={img} alt="" className="h-full w-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </>
+    );
+}
+
+// ============================================================
+// HERO GALLERY — used inside the urgent carousel slide
+// ============================================================
+function HeroGallery({
+    images,
+    title,
+    onOpen,
+}: {
+    images: string[];
+    title: string;
+    onOpen: (index: number) => void;
+}) {
+    if (images.length === 1) {
+        return (
+            <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onOpen(0); }}
+                className="relative z-10 flex h-full w-full items-center justify-center"
+            >
+                <img
+                    src={images[0]}
+                    alt={title}
+                    className="max-h-[350px] w-auto max-w-full object-contain drop-shadow-2xl"
+                />
+            </button>
+        );
+    }
+
+    // 2+ images: split the right half into a mini-grid
+    return (
+        <div className="relative z-10 grid h-full w-full grid-cols-2 gap-1.5 p-3">
+            {images.slice(0, 4).map((img, i) => {
+                const isLast = i === 3;
+                const remaining = images.length - 4;
+                return (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onOpen(i); }}
+                        className={`group/img relative overflow-hidden rounded-lg bg-slate-800 ${
+                            images.length === 2 ? (i === 0 ? 'col-span-2 h-32' : 'col-span-2 h-32') : ''
+                        } ${images.length === 3 && i === 0 ? 'col-span-2 h-28' : ''} ${
+                            images.length >= 4 ? 'aspect-square' : ''
+                        }`}
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        {isLast && remaining > 0 && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+                                <span className="text-lg font-extrabold text-white">+{remaining}</span>
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+// ============================================================
+// FEED GALLERY — used inside the main feed cards
+// ============================================================
+function FeedGallery({
+    images,
+    title,
+    onOpen,
+    onVisit,
+}: {
+    images: string[];
+    title: string;
+    onOpen: (index: number) => void;
+    onVisit: () => void;
+}) {
+    // Single image → same look as before (square, blurred backdrop)
+    if (images.length === 1) {
+        return (
+            <div
+                className="w-full aspect-square bg-slate-900 relative overflow-hidden flex items-center justify-center cursor-zoom-in"
+                onClick={(e) => { e.stopPropagation(); onOpen(0); }}
+            >
+                <img
+                    src={images[0]}
+                    alt=""
+                    className="absolute inset-0 h-full w-full scale-110 object-cover blur-md opacity-50"
+                />
+                <div className="absolute inset-0 bg-black/10" />
+                <img
+                    src={images[0]}
+                    alt={title}
+                    className="relative z-10 h-full w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                />
+            </div>
+        );
+    }
+
+    // 2 images → side-by-side
+    if (images.length === 2) {
+        return (
+            <div className="grid grid-cols-2 gap-1 bg-slate-100">
+                {images.map((img, i) => (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onOpen(i); }}
+                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                ))}
+            </div>
+        );
+    }
+
+    // 3 images → 1 big + 2 small
+    if (images.length === 3) {
+        return (
+            <div className="grid grid-cols-2 gap-1 bg-slate-100">
+                <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onOpen(0); }}
+                    className="group/img relative row-span-2 overflow-hidden bg-slate-900"
+                >
+                    <img
+                        src={images[0]}
+                        alt={`${title} — 1`}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                </button>
+                {images.slice(1).map((img, i) => (
+                    <button
+                        key={i + 1}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onOpen(i + 1); }}
+                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 2}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                ))}
+            </div>
+        );
+    }
+
+    // 4+ images → 2x2 grid with "+N more" overlay on the last
+    const visible = images.slice(0, 4);
+    const remaining = images.length - 4;
+    return (
+        <div className="grid grid-cols-2 gap-1 bg-slate-100">
+            {visible.map((img, i) => {
+                const isLast = i === 3;
+                return (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onOpen(i); }}
+                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        {isLast && remaining > 0 && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
+                                <span className="text-2xl font-extrabold text-white">+{remaining}</span>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">more</span>
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                );
+            })}
+        </div>
     );
 }

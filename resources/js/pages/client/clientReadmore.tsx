@@ -14,6 +14,8 @@ interface Announcement {
     content: string;
     content_html: string;
     image: string | null;
+    /** NEW: multiple images. Falls back to [image] when absent. */
+    images?: string[] | null;
     is_new?: boolean;
     is_pinned?: boolean;
     event_date: string | null;
@@ -59,69 +61,30 @@ type ThemeKey = 'default' | 'ocean' | 'sunset' | 'forest' | 'royal' | 'mono';
 interface ThemePreset {
     key: ThemeKey;
     label: string;
-    spine: string;      // tailwind gradient classes (from-... to-...)
-    accent: string;     // badge/button background
-    accentText: string; // badge/button text
-    ring: string;       // focus ring
-    swatch: string;     // picker dot
+    spine: string;
+    accent: string;
+    accentText: string;
+    ring: string;
+    swatch: string;
 }
 
 const THEMES: ThemePreset[] = [
-    {
-        key: 'default',
-        label: 'Category',
-        spine: '', // falls back to category spine
-        accent: 'bg-white/15',
-        accentText: 'text-white',
-        ring: 'ring-white/40',
-        swatch: 'bg-gradient-to-br from-slate-300 to-slate-500',
-    },
-    {
-        key: 'ocean',
-        label: 'Ocean',
-        spine: 'from-teal-400 to-blue-400',
-        accent: 'bg-teal-400/15',
-        accentText: 'text-teal-50',
-        ring: 'ring-teal-200/50',
-        swatch: 'bg-gradient-to-br from-teal-300 to-blue-400',
-    },
-    {
-        key: 'sunset',
-        label: 'Sunset',
-        spine: 'from-orange-300 to-rose-400',
-        accent: 'bg-orange-300/15',
-        accentText: 'text-orange-50',
-        ring: 'ring-orange-200/50',
-        swatch: 'bg-gradient-to-br from-orange-200 to-rose-400',
-    },
-    {
-        key: 'forest',
-        label: 'Forest',
-        spine: 'from-emerald-400 to-lime-600',
-        accent: 'bg-emerald-400/15',
-        accentText: 'text-emerald-50',
-        ring: 'ring-emerald-200/50',
-        swatch: 'bg-gradient-to-br from-emerald-300 to-lime-500',
-    },
-    {
-        key: 'royal',
-        label: 'Royal',
-        spine: 'from-indigo-400 to-purple-400',
-        accent: 'bg-indigo-400/15',
-        accentText: 'text-indigo-50',
-        ring: 'ring-indigo-200/50',
-        swatch: 'bg-gradient-to-br from-indigo-300 to-purple-400',
-    },
-    {
-        key: 'mono',
-        label: 'Mono',
-        spine: 'from-stone-500 to-stone-700',
-        accent: 'bg-stone-400/15',
-        accentText: 'text-stone-50',
-        ring: 'ring-stone-200/40',
-        swatch: 'bg-gradient-to-br from-stone-400 to-stone-600',
-    },
+    { key: 'default', label: 'Category', spine: '', accent: 'bg-white/15', accentText: 'text-white', ring: 'ring-white/40', swatch: 'bg-gradient-to-br from-slate-300 to-slate-500' },
+    { key: 'ocean',   label: 'Ocean',    spine: 'from-teal-400 to-blue-400', accent: 'bg-teal-400/15', accentText: 'text-teal-50', ring: 'ring-teal-200/50', swatch: 'bg-gradient-to-br from-teal-300 to-blue-400' },
+    { key: 'sunset',  label: 'Sunset',   spine: 'from-orange-300 to-rose-400', accent: 'bg-orange-300/15', accentText: 'text-orange-50', ring: 'ring-orange-200/50', swatch: 'bg-gradient-to-br from-orange-200 to-rose-400' },
+    { key: 'forest',  label: 'Forest',   spine: 'from-emerald-400 to-lime-600', accent: 'bg-emerald-400/15', accentText: 'text-emerald-50', ring: 'ring-emerald-200/50', swatch: 'bg-gradient-to-br from-emerald-300 to-lime-500' },
+    { key: 'royal',   label: 'Royal',    spine: 'from-indigo-400 to-purple-400', accent: 'bg-indigo-400/15', accentText: 'text-indigo-50', ring: 'ring-indigo-200/50', swatch: 'bg-gradient-to-br from-indigo-300 to-purple-400' },
+    { key: 'mono',    label: 'Mono',     spine: 'from-stone-500 to-stone-700', accent: 'bg-stone-400/15', accentText: 'text-stone-50', ring: 'ring-stone-200/40', swatch: 'bg-gradient-to-br from-stone-400 to-stone-600' },
 ];
+
+/* ============================================================
+   IMAGE HELPERS
+   ============================================================ */
+function getAnnouncementImages(a: Announcement): string[] {
+    if (a.images && a.images.length > 0) return a.images;
+    if (a.image) return [a.image];
+    return [];
+}
 
 export default function ClientReadMore({
     announcement,
@@ -166,7 +129,6 @@ export default function ClientReadMore({
     const activeTheme = THEMES.find((t) => t.key === themeKey) ?? THEMES[0];
 
     // Modals
-    const [isImageZoomed, setIsImageZoomed] = useState(false);
     const [previewFile, setPreviewFile] = useState<{ name: string; url: string; size: string } | null>(null);
     const [activeAlbum, setActiveAlbum] = useState<{
         id: number;
@@ -175,6 +137,14 @@ export default function ClientReadMore({
         schedule?: { time: string; title: string; description?: string }[];
     } | null>(null);
     const [activeAlbumImage, setActiveAlbumImage] = useState<string | null>(null);
+
+    // ============ LIGHTBOX STATE ============
+    const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
+    const lightboxOpen = lightbox !== null;
+
+    // Resolve gallery images once
+    const galleryImages = getAnnouncementImages(announcement);
+    const heroImage = galleryImages[0] ?? null;
 
     // Polling for new answers
     useEffect(() => {
@@ -217,7 +187,7 @@ export default function ClientReadMore({
 
     // Lock body scroll when modals open
     useEffect(() => {
-        if (isImageZoomed || previewFile || activeAlbum) {
+        if (lightboxOpen || previewFile || activeAlbum) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'unset';
@@ -225,7 +195,23 @@ export default function ClientReadMore({
         return () => {
             document.body.style.overflow = 'unset';
         };
-    }, [isImageZoomed, previewFile, activeAlbum]);
+    }, [lightboxOpen, previewFile, activeAlbum]);
+
+    // Lightbox keyboard nav
+    useEffect(() => {
+        if (!lightboxOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setLightbox(null);
+            if (e.key === 'ArrowRight') {
+                setLightbox((lb) => lb ? { ...lb, index: (lb.index + 1) % lb.images.length } : lb);
+            }
+            if (e.key === 'ArrowLeft') {
+                setLightbox((lb) => lb ? { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length } : lb);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [lightboxOpen]);
 
     const handleMarkRead = () => {
         if (readBusy || hasMarkedRead || !isLoggedIn) return;
@@ -285,18 +271,13 @@ export default function ClientReadMore({
 
     const getCategoryColor = (cat: string) => {
         switch (cat) {
-            case 'Academic':
-                return 'bg-blue-100 text-blue-700 border-blue-200';
-            case 'Event':
-                return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-            case 'Service':
-                return 'bg-purple-100 text-purple-700 border-purple-200';
-            default:
-                return 'bg-slate-100 text-slate-700 border-slate-200';
+            case 'Academic': return 'bg-blue-100 text-blue-700 border-blue-200';
+            case 'Event': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+            case 'Service': return 'bg-purple-100 text-purple-700 border-purple-200';
+            default: return 'bg-slate-100 text-slate-700 border-slate-200';
         }
     };
 
-    // Softened category spines (lower saturation, mid-lightness stops)
     const getCategorySpine = (cat: string) => {
         switch (cat) {
             case 'Academic': return 'from-blue-400 to-indigo-400';
@@ -307,40 +288,30 @@ export default function ClientReadMore({
     };
 
     const categoryLabel = (cat: string) =>
-        cat === 'Event'
-            ? 'Events'
-            : cat === 'Academic'
-              ? 'Academic'
-              : cat === 'Service'
-                ? 'Services'
-                : 'General';
+        cat === 'Event' ? 'Events' : cat === 'Academic' ? 'Academic' : cat === 'Service' ? 'Services' : 'General';
 
     const formatDate = (date: string) =>
         new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
+            month: 'short', day: 'numeric', year: 'numeric',
         });
 
     const formatTime = (time: string | null) =>
         time
             ? new Date(`1970-01-01T${time}`).toLocaleTimeString(undefined, {
-                  hour: 'numeric',
-                  minute: '2-digit',
+                  hour: 'numeric', minute: '2-digit',
               })
             : '';
 
     const readingTime = announcement.reading_time || '1 min read';
-    const isEvent =
-        announcement.category === 'Event' && announcement.event_date;
-
+    const isEvent = announcement.category === 'Event' && announcement.event_date;
     const referenceNo = `COT-${String(announcement.id).padStart(4, '0')}-${new Date(announcement.date).getFullYear()}`;
 
-    // Resolved theme spine (falls back to category when theme is "default")
     const heroSpine =
         themeKey === 'default'
             ? getCategorySpine(announcement.category)
             : activeTheme.spine;
+
+    const openLightbox = (index: number) => setLightbox({ images: galleryImages, index });
 
     return (
         <>
@@ -354,7 +325,6 @@ export default function ClientReadMore({
                 .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
                 .animate-slide-up { animation: slideUpText 0.5s ease-out forwards; }
                 .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-                .animate-read-bounce { animation: readBounce 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 
                 .article-content > p:first-of-type::first-letter {
                     float: left;
@@ -427,10 +397,10 @@ export default function ClientReadMore({
                                         
                                         {/* ============ CINEMATIC HERO ============ */}
                                         <div className="relative overflow-hidden">
-                                            {announcement.image && (
+                                            {heroImage && (
                                                 <>
                                                     <img
-                                                        src={announcement.image}
+                                                        src={heroImage}
                                                         alt=""
                                                         aria-hidden="true"
                                                         className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-40 hero-backdrop"
@@ -439,7 +409,7 @@ export default function ClientReadMore({
                                                     <div className={`absolute inset-0 bg-gradient-to-tr ${heroSpine} opacity-10 mix-blend-overlay`} />
                                                 </>
                                             )}
-                                            {!announcement.image && (
+                                            {!heroImage && (
                                                 <div className={`absolute inset-0 bg-gradient-to-br ${heroSpine} opacity-85`} />
                                             )}
 
@@ -457,6 +427,12 @@ export default function ClientReadMore({
                                                     {announcement.is_new && (
                                                         <span className="rounded-full bg-amber-300 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-950">
                                                             New
+                                                        </span>
+                                                    )}
+                                                    {galleryImages.length > 1 && (
+                                                        <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white/80 backdrop-blur-sm">
+                                                            <i className="fa-regular fa-images mr-1.5"></i>
+                                                            {galleryImages.length} photos
                                                         </span>
                                                     )}
                                                     <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-mono font-bold tracking-widest text-white/80 backdrop-blur-sm">
@@ -560,25 +536,14 @@ export default function ClientReadMore({
                                         <div className="px-6 py-10 sm:px-10">
                                             <div className="mx-auto max-w-4xl">
                                                 
-                                                {announcement.image && (
-                                                    <div
-                                                        className="group relative mx-auto mb-10 flex w-fit max-w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4 cursor-pointer transition-all hover:bg-slate-100"
-                                                        onClick={() => setIsImageZoomed(true)}
-                                                    >
-                                                        <img
-                                                            src={announcement.image}
-                                                            alt={announcement.title}
-                                                            className="h-auto w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-                                                        />
-                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/5 group-hover:opacity-100">
-                                                            <div className="rounded-full bg-white/90 p-3 shadow-lg backdrop-blur-sm">
-                                                                <i className="fa-solid fa-magnifying-glass-plus text-xl text-slate-700"></i>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                )}
-
-                                                {!announcement.image && (
+                                                {/* GALLERY */}
+                                                {galleryImages.length > 0 ? (
+                                                    <FeedGallery
+                                                        images={galleryImages}
+                                                        title={announcement.title}
+                                                        onOpen={openLightbox}
+                                                    />
+                                                ) : (
                                                     <div className="mb-10 flex h-64 w-full flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-400 sm:h-80">
                                                         <i className={`mb-3 text-5xl ${
                                                                 announcement.category === 'Academic' ? 'fa-solid fa-graduation-cap'
@@ -940,6 +905,78 @@ export default function ClientReadMore({
                     </button>
                 )}
 
+                {/* ============ LIGHTBOX ============ */}
+                {lightbox && (
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm animate-fade-in"
+                        onClick={() => setLightbox(null)}
+                    >
+                        <button
+                            className="absolute top-5 right-5 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                            onClick={(e) => { e.stopPropagation(); setLightbox(null); }}
+                            aria-label="Close image"
+                        >
+                            <i className="fa-solid fa-xmark text-lg"></i>
+                        </button>
+
+                        <div className="absolute top-5 left-5 z-10 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                            {lightbox.index + 1} / {lightbox.images.length}
+                        </div>
+
+                        {lightbox.images.length > 1 && (
+                            <>
+                                <button
+                                    className="absolute left-3 sm:left-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setLightbox((lb) =>
+                                            lb ? { ...lb, index: (lb.index - 1 + lb.images.length) % lb.images.length } : lb
+                                        );
+                                    }}
+                                    aria-label="Previous image"
+                                >
+                                    <i className="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <button
+                                    className="absolute right-3 sm:right-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setLightbox((lb) =>
+                                            lb ? { ...lb, index: (lb.index + 1) % lb.images.length } : lb
+                                        );
+                                    }}
+                                    aria-label="Next image"
+                                >
+                                    <i className="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </>
+                        )}
+
+                        <img
+                            src={lightbox.images[lightbox.index]}
+                            alt={`Image ${lightbox.index + 1}`}
+                            className="max-h-[90vh] max-w-full rounded-lg object-contain animate-pop-in cursor-default shadow-2xl"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+
+                        {lightbox.images.length > 1 && (
+                            <div className="absolute bottom-5 left-1/2 z-10 flex max-w-[90vw] -translate-x-1/2 gap-2 overflow-x-auto rounded-xl bg-white/10 p-2 backdrop-blur-md">
+                                {lightbox.images.map((img, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={(e) => { e.stopPropagation(); setLightbox((lb) => (lb ? { ...lb, index: i } : lb)); }}
+                                        className={`h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${
+                                            i === lightbox.index ? 'ring-2 ring-white scale-105' : 'opacity-60 hover:opacity-100'
+                                        }`}
+                                    >
+                                        <img src={img} alt="" className="h-full w-full object-cover" />
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* ============ ALBUM VIEW MODAL ============ */}
                 {activeAlbum && (
                     <div 
@@ -968,12 +1005,10 @@ export default function ClientReadMore({
                                     <div className="relative ml-4 space-y-8 border-l border-slate-300 pb-8 sm:ml-6">
                                         {activeAlbum.images.map((img, idx) => (
                                             <div key={idx} className="relative pl-8 sm:pl-10">
-                                                {/* Timeline Dot */}
                                                 <span className="absolute left-0 top-2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border-2 border-ctu-lightblue bg-white text-[10px] font-bold text-ctu-lightblue shadow-sm">
                                                     {idx + 1}
                                                 </span>
 
-                                                {/* Image Card */}
                                                 <div
                                                     onClick={() => setActiveAlbumImage(img)}
                                                     className="group relative flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md"
@@ -1023,28 +1058,6 @@ export default function ClientReadMore({
                         <img
                             src={activeAlbumImage}
                             alt="Zoomed album image"
-                            className="max-h-[90vh] max-w-full rounded-lg object-contain animate-pop-in cursor-default shadow-2xl"
-                            onClick={(e) => e.stopPropagation()}
-                        />
-                    </div>
-                )}
-
-                {/* IMAGE ZOOM MODAL (Main Cover) */}
-                {isImageZoomed && announcement.image && (
-                    <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/90 p-4 backdrop-blur-md animate-fade-in cursor-zoom-out"
-                        onClick={() => setIsImageZoomed(false)}
-                    >
-                        <button
-                            className="absolute top-6 right-6 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110 z-10"
-                            onClick={() => setIsImageZoomed(false)}
-                            aria-label="Close image"
-                        >
-                            <i className="fa-solid fa-xmark text-xl"></i>
-                        </button>
-                        <img
-                            src={announcement.image}
-                            alt={announcement.title}
                             className="max-h-[90vh] max-w-full rounded-lg object-contain animate-pop-in cursor-default shadow-2xl"
                             onClick={(e) => e.stopPropagation()}
                         />
@@ -1151,5 +1164,132 @@ export default function ClientReadMore({
                 )}
             </div>
         </>
+    );
+}
+
+/* ============================================================
+   FEED GALLERY — used inside the article body
+   ============================================================ */
+function FeedGallery({
+    images,
+    title,
+    onOpen,
+}: {
+    images: string[];
+    title: string;
+    onOpen: (index: number) => void;
+}) {
+    // 1 image → same original look (contained, framed)
+    if (images.length === 1) {
+        return (
+            <div
+                className="group relative mx-auto mb-10 flex w-fit max-w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4 cursor-pointer transition-all hover:bg-slate-100"
+                onClick={() => onOpen(0)}
+            >
+                <img
+                    src={images[0]}
+                    alt={title}
+                    className="h-auto w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/5 group-hover:opacity-100">
+                    <div className="rounded-full bg-white/90 p-3 shadow-lg backdrop-blur-sm">
+                        <i className="fa-solid fa-magnifying-glass-plus text-xl text-slate-700"></i>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // 2 images → side by side
+    if (images.length === 2) {
+        return (
+            <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
+                {images.map((img, i) => (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={() => onOpen(i)}
+                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                        <div className="absolute bottom-2 right-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {i + 1}
+                        </div>
+                    </button>
+                ))}
+            </div>
+        );
+    }
+
+    // 3 images → 1 large + 2 stacked
+    if (images.length === 3) {
+        return (
+            <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
+                <button
+                    type="button"
+                    onClick={() => onOpen(0)}
+                    className="group/img relative row-span-2 aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+                >
+                    <img
+                        src={images[0]}
+                        alt={`${title} — 1`}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                </button>
+                {images.slice(1).map((img, i) => (
+                    <button
+                        key={i + 1}
+                        type="button"
+                        onClick={() => onOpen(i + 1)}
+                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 2}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                ))}
+            </div>
+        );
+    }
+
+    // 4+ → 2×2 with +N more overlay on the last
+    const visible = images.slice(0, 4);
+    const remaining = images.length - 4;
+    return (
+        <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
+            {visible.map((img, i) => {
+                const isLast = i === 3;
+                return (
+                    <button
+                        key={i}
+                        type="button"
+                        onClick={() => onOpen(i)}
+                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+                    >
+                        <img
+                            src={img}
+                            alt={`${title} — ${i + 1}`}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+                        />
+                        {isLast && remaining > 0 && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
+                                <span className="text-2xl font-extrabold text-white">+{remaining}</span>
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">more</span>
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
+                    </button>
+                );
+            })}
+        </div>
     );
 }
