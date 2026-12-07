@@ -95,7 +95,6 @@ class ClientPageController extends Controller
             ->orderByDesc('is_urgent')
             ->orderByDesc('date')
             ->orderByDesc('id')
-            ->limit(10)
             ->get()
             ->map(fn (Announcement $announcement) => $this->announcementSummaryData($announcement));
 
@@ -143,24 +142,6 @@ class ClientPageController extends Controller
                 'course' => $request->user()->course ?? '',
                 'year_level' => $request->user()->year_level ?? '',
             ],
-        ]);
-    }
-
-    public function announcements(Request $request): Response
-    {
-        Announcement::archiveExpiredUrgent();
-
-        $announcements = Announcement::query()
-            ->visibleTo($request->user())
-            ->where('status', 'Published')
-            ->orderByDesc('is_urgent')
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->get()
-            ->map(fn (Announcement $announcement) => $this->announcementData($announcement));
-
-        return Inertia::render('client/clientannounce', [
-            'announcements' => $announcements,
         ]);
     }
 
@@ -376,7 +357,7 @@ class ClientPageController extends Controller
             'is_urgent' => $announcement->is_urgent
                 && $announcement->status === 'Published'
                 && $announcement->urgent_until?->isFuture(),
-            'content' => Str::limit(strip_tags($announcement->body), 180),
+            'content' => $announcement->body,
             'content_html' => $announcement->bodyAsHtml(),
             'image' => $announcement->image
                 ? Storage::disk('public')->url($announcement->image)

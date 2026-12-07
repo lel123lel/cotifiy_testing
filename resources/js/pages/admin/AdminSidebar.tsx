@@ -40,7 +40,6 @@ const navLinks: Array<{ href: string; label: string; icon: string; id: AdminPage
     { href: '/admin/events', label: 'Events', icon: 'fa-regular fa-calendar', id: 'events' },
     { href: '/admin/users', label: 'Students', icon: 'fa-solid fa-users', id: 'users' },
     { href: '/admin/staff', label: 'Staff & Admins', icon: 'fa-solid fa-user-shield', id: 'staff' },
-    { href: '/admin/settings', label: 'Settings', icon: 'fa-solid fa-gear', id: 'settings' },
 ];
 
 export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: AdminSidebarProps) {
@@ -48,7 +47,6 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
     const sidebarRef = useRef<HTMLElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const peopleLinks = navLinks.slice(3, 5);
-    const systemLinks = navLinks.slice(5);
 
     useLayoutEffect(() => {
         const bounds = sidebarRef.current?.getBoundingClientRect();
@@ -183,36 +181,22 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
                             </Link>
                         ))}
 
-                        <p className={`px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-4 mb-2 transition-opacity duration-300 ${isExpanded ? 'md:opacity-100' : 'md:opacity-0'}`}>
-                            System
-                        </p>
-                        {systemLinks.map((link) => (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                onClick={handleNavigationStart}
-                                onFinish={handleNavigationFinish}
-                                aria-current={activePage === link.id ? 'page' : undefined}
-                                className={`flex items-center rounded-xl py-3.5 transition-all ${
-                                    activePage === link.id
-                                        ? 'bg-ctu-lightblue text-white shadow-md'
-                                        : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                                }`}
-                                title={!isExpanded ? link.label : undefined}
-                            >
-                                <span className="flex w-14 shrink-0 justify-center">
-                                    <i className={`${link.icon} w-5 text-center text-lg`} aria-hidden="true"></i>
-                                </span>
-                                <span className={`min-w-0 whitespace-nowrap font-bold text-[15px] transition-[width,opacity] duration-300 ${isExpanded ? 'md:w-auto md:opacity-100' : 'md:w-0 md:overflow-hidden md:opacity-0'}`}>
-                                    {link.label}
-                                </span>
-                            </Link>
-                        ))}
                     </nav>
                 </div>
 
                 <div className="p-3">
-                    <div className="mb-1 flex items-center py-3">
+                    <Link
+                        href="/admin/settings"
+                        onClick={handleNavigationStart}
+                        onFinish={handleNavigationFinish}
+                        aria-current={activePage === 'settings' ? 'page' : undefined}
+                        className={`mb-1 flex items-center rounded-xl py-3 transition-all ${
+                            activePage === 'settings'
+                                ? 'bg-ctu-lightblue text-white shadow-md'
+                                : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
+                        }`}
+                        title={!isExpanded ? 'Admin profile' : undefined}
+                    >
                         <span className="flex w-14 shrink-0 justify-center">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ctu-lightblue text-sm font-bold text-white ring-2 ring-transparent">
                                 <i className="fa-solid fa-user" aria-hidden="true"></i>
@@ -221,7 +205,7 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
                         <span className={`min-w-0 whitespace-nowrap overflow-hidden transition-[width,opacity] duration-300 ${isExpanded ? 'md:w-auto md:opacity-100' : 'md:w-0 md:opacity-0'}`}>
                             <span className="block truncate text-[15px] font-extrabold text-white">Admin</span>
                         </span>
-                    </div>
+                    </Link>
 
                     <button
                         type="button"

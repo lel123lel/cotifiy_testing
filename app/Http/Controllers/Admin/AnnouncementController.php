@@ -180,6 +180,7 @@ class AnnouncementController extends Controller
                 'image_url' => $announcement->image
                     ? Storage::disk('public')->url($announcement->image)
                     : null,
+                'images' => $this->announcementImageData($announcement),
                 'attachments' => $this->attachmentData($announcement),
                 'gallery_enabled' => $announcement->gallery_enabled,
                 'gallery_images' => $this->galleryImageData($announcement),
@@ -357,6 +358,14 @@ class AnnouncementController extends Controller
         if ($request->filled('event_date')) {
             $eventEndDateRules[] = 'after_or_equal:event_date';
         }
+        $eventDateRules = [
+            'nullable',
+            Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'),
+            'date',
+        ];
+        if ($request->input('category') === 'Event') {
+            $eventDateRules[] = 'after_or_equal:today';
+        }
         $validated = $request->validate([
             'title' => [$isDraft ? 'nullable' : 'required', 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
@@ -368,10 +377,12 @@ class AnnouncementController extends Controller
             'is_urgent' => ['sometimes', 'boolean'],
             'urgent_days' => [Rule::requiredIf($isUrgent && $request->has('is_urgent')), 'nullable', 'integer', 'between:1,3'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'images' => ['sometimes', 'array', 'max:30'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'attachments' => ['sometimes', 'array', 'max:10'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,odt,ods,odp', 'max:10240'],
             'gallery_enabled' => ['sometimes', 'boolean'],
-            'event_date' => ['nullable', Rule::requiredIf(! $isDraft && $request->input('category') === 'Event'), 'date'],
+            'event_date' => $eventDateRules,
             'event_end_date' => $eventEndDateRules,
             'start_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:end_time', 'date_format:H:i'],
             'end_time' => $isDraft ? ['nullable', 'date_format:H:i'] : ['nullable', 'required_with:start_time', 'date_format:H:i', 'after:start_time'],
@@ -404,12 +415,28 @@ class AnnouncementController extends Controller
             : null;
 
         $imagePath = null;
-        if ($request->hasFile('image')) {
+        $galleryImages = [];
+        $imageFiles = $validated['images'] ?? [];
+        unset($validated['images']);
+
+        if (count($imageFiles) > 0) {
+            $coverFile = array_shift($imageFiles);
+            $imagePath = $coverFile->store('announcements', 'public');
+
+            if ($imagePath === false) {
+                throw new RuntimeException('Failed to store the announcement cover image.');
+            }
+
+            $galleryImages = $this->storeGalleryImages($imageFiles);
+        } elseif ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('announcements', 'public');
 
             if ($imagePath === false) {
                 throw new RuntimeException('Failed to store the announcement image.');
             }
+        }
+        if (count($galleryImages) > 0) {
+            $galleryEnabled = true;
         }
 
         $attachments = $this->storeAttachments($validated['attachments'] ?? []);
@@ -459,6 +486,13 @@ class AnnouncementController extends Controller
             'is_urgent' => ['sometimes', 'boolean'],
             'urgent_days' => [Rule::requiredIf($isUrgent && $request->has('is_urgent')), 'nullable', 'integer', 'between:1,3'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'images' => ['sometimes', 'array', 'max:30'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'remove_images' => ['sometimes', 'array'],
+            'remove_images.*' => ['string', Rule::in(array_filter(array_merge(
+                [$announcement->image],
+                array_column($announcement->gallery_images ?? [], 'path')
+            )))],
             'attachments' => ['sometimes', 'array', 'max:10'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,odt,ods,odp', 'max:10240'],
             'remove_attachments' => ['sometimes', 'array'],
@@ -520,8 +554,24 @@ class AnnouncementController extends Controller
 
         $oldImage = $announcement->image;
         $imagePath = $oldImage;
+        $removedImagePaths = $validated['remove_images'] ?? [];
+        unset($validated['remove_images']);
 
-        if ($request->hasFile('image')) {
+        if (in_array($oldImage, $removedImagePaths, true)) {
+            $imagePath = null;
+        }
+
+        $imageFiles = $validated['images'] ?? [];
+        unset($validated['images']);
+
+        if (count($imageFiles) > 0) {
+            $coverFile = array_shift($imageFiles);
+            $imagePath = $coverFile->store('announcements', 'public');
+
+            if ($imagePath === false) {
+                throw new RuntimeException('Failed to store the announcement cover image.');
+            }
+        } elseif ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('announcements', 'public');
 
             if ($imagePath === false) {
@@ -538,7 +588,19 @@ class AnnouncementController extends Controller
             ...$attachments,
             ...$this->storeAttachments($validated['attachments'] ?? []),
         ];
-        $galleryImages = $announcement->gallery_images ?? [];
+        $galleryImages = array_values(array_filter(
+            $announcement->gallery_images ?? [],
+            fn (array $image) => ! in_array($image['path'], $removedImagePaths, true),
+        ));
+        if (count($imageFiles) > 0) {
+            $galleryImages = [
+                ...$galleryImages,
+                ...$this->storeGalleryImages($imageFiles),
+            ];
+        }
+        if (count($galleryImages) > 0) {
+            $galleryEnabled = true;
+        }
 
         $wasDraft = $announcement->status === 'Draft';
         $announcement->update([
@@ -807,6 +869,28 @@ class AnnouncementController extends Controller
                 'name' => $file->getClientOriginalName(),
             ];
         }, $files);
+    }
+
+    private function announcementImageData(Announcement $announcement): array
+    {
+        $images = [];
+
+        if ($announcement->image) {
+            $images[] = [
+                'path' => $announcement->image,
+                'name' => basename($announcement->image),
+                'url' => Storage::disk('public')->url($announcement->image),
+            ];
+        }
+
+        foreach ($announcement->gallery_images ?? [] as $image) {
+            $images[] = [
+                ...$image,
+                'url' => Storage::disk('public')->url($image['path']),
+            ];
+        }
+
+        return $images;
     }
 
     private function storeGalleryImages(array $files): array

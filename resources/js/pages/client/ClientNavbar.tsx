@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ClientChatbot from './ClientChatbot';
 
-type ClientNavPage = 'home' | 'announcements' | 'events' | 'saved' | 'settings';
+type ClientNavPage = 'home' | 'events' | 'saved' | 'settings';
 
 let isClientSidebarHovered = false;
 let isClientSidebarNavigationPending = false;
@@ -60,12 +60,6 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
         icon: string;
     }> = [
         { label: 'Home', href: '/client', page: 'home', icon: 'fa-solid fa-house' },
-        {
-            label: 'Announcements',
-            href: '/client/announcements',
-            page: 'announcements',
-            icon: 'fa-solid fa-bullhorn',
-        },
         { label: 'Events', href: '/client/events', page: 'events', icon: 'fa-regular fa-calendar' },
         { label: 'Saved', href: '/client/saved', page: 'saved', icon: 'fa-regular fa-bookmark' },
     ];

@@ -114,6 +114,8 @@ export default function AdminEvents({
     });
 
     const openEventEditor = (event: AdminEvent | null = null) => {
+        if (!event && selectedDate && selectedDate < toDateKey(new Date())) return;
+
         setEditingEvent(event);
         eventForm.setData({
             title: event?.title ?? '',
@@ -203,6 +205,7 @@ export default function AdminEvents({
         return groupedEvents;
     }, {});
     const monthLabel = visibleMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const todayDateKey = toDateKey(new Date());
 
     const confirmDelete = () => {
         if (!eventToDelete) return;
@@ -371,7 +374,8 @@ export default function AdminEvents({
                                                 const dateKey = toDateKey(date);
                                                 const dayEvents = eventsByDate[dateKey] ?? [];
                                                 const isCurrentMonth = date.getMonth() === visibleMonth.getMonth();
-                                                const isToday = dateKey === toDateKey(new Date());
+                                                const isToday = dateKey === todayDateKey;
+                                                const isPastDate = dateKey < todayDateKey;
 
                                                 return (
                                                     <button
@@ -402,8 +406,11 @@ export default function AdminEvents({
                                                             {dayEvents.length > 2 && (
                                                                 <span className="block text-[10px] font-bold text-slate-500">More</span>
                                                             )}
-                                                            {dayEvents.length === 0 && (
+                                                            {dayEvents.length === 0 && !isPastDate && (
                                                                 <span className="block pt-1 text-[10px] font-semibold text-slate-400">+ Add event</span>
+                                                            )}
+                                                            {dayEvents.length === 0 && isPastDate && (
+                                                                <span className="block pt-1 text-[10px] font-semibold text-slate-400">Past date</span>
                                                             )}
                                                         </span>
                                                     </button>
@@ -507,10 +514,21 @@ export default function AdminEvents({
                                             <p className="mt-1 mb-3 text-xs text-slate-500">
                                                 Select a start date, then an end date.
                                             </p>
+                                            {!editingEvent && selectedDate && (
+                                                <p className="mb-3 text-xs font-semibold text-blue-700">
+                                                    Start date is fixed to {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
+                                                        month: 'short',
+                                                        day: 'numeric',
+                                                        year: 'numeric',
+                                                    })}. Choose the end date.
+                                                </p>
+                                            )}
                                             <div className="rounded-lg border border-slate-200 bg-white p-3">
                                                 <AnnouncementDateRangePicker
                                                     startDate={eventForm.data.event_date}
                                                     endDate={eventForm.data.event_end_date}
+                                                    disablePastDates={!editingEvent}
+                                                    fixedStartDate={!editingEvent ? selectedDate ?? undefined : undefined}
                                                     onChange={(eventDate, eventEndDate) => eventForm.setData((data) => ({
                                                         ...data,
                                                         event_date: eventDate,
@@ -748,9 +766,12 @@ export default function AdminEvents({
                                     <button
                                         type="button"
                                         onClick={() => openEventEditor()}
-                                        className="w-full rounded-lg bg-ctu-dark px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+                                        disabled={selectedDate < todayDateKey}
+                                        title={selectedDate < todayDateKey ? 'New events must be scheduled for today or later.' : undefined}
+                                        className="w-full rounded-lg bg-ctu-dark px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:hover:bg-slate-300"
                                     >
-                                        <i className="fa-solid fa-plus mr-2"></i>Add event on this day
+                                        <i className={`fa-solid ${selectedDate < todayDateKey ? 'fa-lock' : 'fa-plus'} mr-2`}></i>
+                                        {selectedDate < todayDateKey ? 'Cannot add an event in the past' : 'Add event on this day'}
                                     </button>
                                 </div>
                             )}

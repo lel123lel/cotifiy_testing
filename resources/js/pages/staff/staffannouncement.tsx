@@ -1042,6 +1042,7 @@ export default function StaffAnnouncements({
                                                             <AnnouncementDateRangePicker
                                                                 startDate={eventDateRange.startDate}
                                                                 endDate={eventDateRange.endDate}
+                                                                disablePastDates={!editingAnnouncement}
                                                                 onChange={(startDate, endDate) => setEventDateRange({ startDate, endDate })}
                                                             />
                                                         </div>

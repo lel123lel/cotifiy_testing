@@ -4,7 +4,6 @@ use App\Models\Announcement;
 use App\Models\AdminUser;
 use App\Models\StaffUser;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 test('the client page displays announcements from the database', function () {
     $user = User::factory()->create();
@@ -86,7 +85,7 @@ test('the client home counts announcements posted since their previous visit', f
             ->where('newAnnouncementCount', 0));
 });
 
-test('the client announcement list renders markdown in announcement previews', function () {
+test('the client home renders markdown in announcement previews', function () {
     $user = User::factory()->create();
     Announcement::create([
         'title' => 'Markdown announcement',
@@ -101,10 +100,10 @@ test('the client announcement list renders markdown in announcement previews', f
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('client/clientpage')
-            ->where('announcements.0.content_html', '<p><strong>Important</strong> <a href="https://example.com">details</a></p>'));
+            ->where('announcements.0.content_html', "<p><strong>Important</strong> <a href=\"https://example.com\">details</a></p>\n"));
 });
 
-test('the client home loads a compact recent feed and upcoming events independently', function () {
+test('the client home loads all announcements and upcoming events independently', function () {
     $user = User::factory()->create();
 
     foreach (range(1, 12) as $number) {
@@ -133,12 +132,12 @@ test('the client home loads a compact recent feed and upcoming events independen
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('client/clientpage')
-            ->has('announcements', 10)
+            ->has('announcements', 13)
             ->where('announcements.0.title', 'Announcement 12')
-            ->where('announcements.0.content', Str::limit(str_repeat('Announcement details. ', 20), 180))
+            ->where('announcements.0.content', str_repeat('Announcement details. ', 20))
             ->where('upcomingEvents.0.id', $upcomingEvent->id)
             ->where('upcomingEvents.0.title', 'Next month forum')
-            ->where('upcomingEvents.0.content', Str::limit(str_repeat('Forum details. ', 20), 180)));
+            ->where('upcomingEvents.0.content', str_repeat('Forum details. ', 20)));
 });
 
 test('active urgent announcements stay at the top of client feeds', function () {
@@ -175,13 +174,17 @@ test('active urgent announcements stay at the top of client feeds', function () 
             ->where('announcements.0.is_urgent', true));
 
     $this->get(route('client.announcements.index'))
-        ->assertOk()
+        ->assertRedirect(route('client.clientpage'));
+
+    $this->get(route('client.clientpage'))
         ->assertInertia(fn ($page) => $page
+            ->component('client/clientpage')
+            ->has('announcements')
             ->where('announcements.0.id', $urgentAnnouncement->id)
             ->where('announcements.0.is_urgent', true));
 });
 
-test('the client can browse announcements, events, and saved items from their navigation pages', function () {
+test('the client can browse announcements from home and open events and saved items', function () {
     $user = User::factory()->create();
     $announcement = Announcement::create([
         'title' => 'Registration reminder',
@@ -210,11 +213,14 @@ test('the client can browse announcements, events, and saved items from their na
 
     $this->actingAs($user, 'web')
         ->get(route('client.announcements.index'))
-        ->assertOk()
+        ->assertRedirect(route('client.clientpage'));
+
+    $this->get(route('client.clientpage'))
         ->assertInertia(fn ($page) => $page
-            ->component('client/clientannounce')
+            ->component('client/clientpage')
+            ->has('announcements', 3)
             ->where('announcements.2.id', $announcement->id)
-            ->where('announcements.2.posted_by', 'Registrar'));
+            ->where('announcements.2.posted_by_office', 'Registrar'));
 
     $this->get(route('client.events'))
         ->assertOk()

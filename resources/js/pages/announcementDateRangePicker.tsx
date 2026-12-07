@@ -4,6 +4,8 @@ type AnnouncementDateRangePickerProps = {
     startDate: string;
     endDate: string;
     onChange: (startDate: string, endDate: string) => void;
+    disablePastDates?: boolean;
+    fixedStartDate?: string;
 };
 
 const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -31,6 +33,8 @@ export default function AnnouncementDateRangePicker({
     startDate,
     endDate,
     onChange,
+    disablePastDates = false,
+    fixedStartDate,
 }: AnnouncementDateRangePickerProps) {
     const [visibleMonth, setVisibleMonth] = useState(() => {
         const initialDate = parseDateValue(startDate) ?? new Date();
@@ -46,6 +50,9 @@ export default function AnnouncementDateRangePicker({
         ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
     ];
     const today = formatDateValue(new Date());
+    const [todayYear, todayMonth] = today.split('-').map(Number);
+    const isPreviousMonthDisabled = disablePastDates
+        && (year < todayYear || (year === todayYear && month < todayMonth));
     const rangeDescription = startDate
         ? endDate
             ? `${formatDisplayDate(startDate)} – ${formatDisplayDate(endDate)}`
@@ -53,6 +60,14 @@ export default function AnnouncementDateRangePicker({
         : 'Choose start date';
 
     const selectDate = (date: string) => {
+        if (disablePastDates && date < today) return;
+
+        if (fixedStartDate) {
+            if (date < fixedStartDate) return;
+            onChange(fixedStartDate, date);
+            return;
+        }
+
         if (!startDate || endDate) {
             onChange(date, '');
             return;
@@ -67,8 +82,9 @@ export default function AnnouncementDateRangePicker({
                 <button
                     type="button"
                     aria-label="Previous month"
+                    disabled={isPreviousMonthDisabled}
                     onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                     <i className="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
                 </button>
@@ -99,6 +115,8 @@ export default function AnnouncementDateRangePicker({
                     const isRangeEndpoint = value === startDate || value === endDate;
                     const isInRange = startDate && endDate && value > startDate && value < endDate;
                     const isToday = value === today;
+                    const isDisabled = (disablePastDates && value < today)
+                        || (fixedStartDate !== undefined && value < fixedStartDate);
 
                     return (
                         <button
@@ -107,9 +125,12 @@ export default function AnnouncementDateRangePicker({
                             aria-label={new Date(year, month, day).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
                             aria-pressed={isRangeEndpoint}
                             aria-current={isToday ? 'date' : undefined}
+                            disabled={isDisabled}
                             onClick={() => selectDate(value)}
                             className={`aspect-square rounded-lg text-xs transition-colors ${
-                                isRangeEndpoint
+                                isDisabled
+                                    ? 'cursor-not-allowed text-slate-300'
+                                    : isRangeEndpoint
                                     ? 'bg-blue-600 font-bold text-white'
                                     : isInRange
                                         ? 'bg-blue-50 text-blue-800'

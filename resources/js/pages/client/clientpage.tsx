@@ -6,7 +6,7 @@ import ClientNavbar from './ClientNavbar';
 interface Announcement {
     id: number;
     title: string;
-    category: 'Academic' | 'Event' | 'General';
+    category: 'Academic' | 'Event' | 'General' | 'Service';
     posted_by_office: string;
     date: string;
     content: string;
@@ -178,8 +178,9 @@ export default function ClientHome({
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
     const [activeFilter, setActiveFilter] = useState<
-        'all' | 'Academic' | 'Event' | 'General'
+        'all' | 'Academic' | 'Event' | 'General' | 'Service'
     >('all');
+    const [search, setSearch] = useState('');
 
     const [sortBy, setSortBy] = useState<SortOption>('newest');
     const [isSortOpen, setIsSortOpen] = useState(false);
@@ -256,8 +257,16 @@ export default function ClientHome({
     }, [lightboxOpen]);
 
     const filteredAnnouncements = useMemo(() => {
+        const query = search.trim().toLowerCase();
         let result = announcements.filter((announcement) => {
-            return activeFilter === 'all' || announcement.category === activeFilter;
+            const matchesCategory = activeFilter === 'all' || announcement.category === activeFilter;
+            const matchesSearch = !query || [
+                announcement.title,
+                announcement.content,
+                announcement.posted_by_office,
+            ].some((value) => value.toLowerCase().includes(query));
+
+            return matchesCategory && matchesSearch;
         });
 
         result = result.sort((a, b) => {
@@ -269,7 +278,7 @@ export default function ClientHome({
         });
 
         return result;
-    }, [activeFilter, announcements, sortBy]);
+    }, [activeFilter, announcements, search, sortBy]);
 
     const urgentAnnouncements = useMemo(() => {
         return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level === 'urgent');
@@ -335,6 +344,7 @@ export default function ClientHome({
             case 'Academic': return 'bg-blue-100 text-blue-700 border-blue-200';
             case 'Event': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
             case 'General': return 'bg-slate-100 text-slate-700 border-slate-200';
+            case 'Service': return 'bg-purple-100 text-purple-700 border-purple-200';
             default: return 'bg-slate-100 text-slate-700 border-slate-200';
         }
     };
@@ -395,11 +405,22 @@ export default function ClientHome({
                                 </div>
                                 
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                                    <label className="relative block w-full shrink-0 sm:w-56">
+                                        <span className="sr-only">Search announcements</span>
+                                        <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i>
+                                        <input
+                                            type="search"
+                                            value={search}
+                                            onChange={(event) => setSearch(event.currentTarget.value)}
+                                            placeholder="Search announcements..."
+                                            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-ctu-lightblue focus:ring-2 focus:ring-blue-500/10"
+                                        />
+                                    </label>
                                     <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-                                        {['all', 'Academic', 'Event', 'General'].map((tab) => (
+                                        {['all', 'Academic', 'Event', 'General', 'Service'].map((tab) => (
                                             <button
                                                 key={tab}
-                                                onClick={() => setActiveFilter(tab as any)}
+                                                onClick={() => setActiveFilter(tab as typeof activeFilter)}
                                                 className={`rounded-full border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                                                     activeFilter === tab
                                                         ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
@@ -433,6 +454,12 @@ export default function ClientHome({
                                 
                                 {/* LEFT COLUMN: Announcements (Feed Style) */}
                                 <div className="xl:col-span-3 space-y-6">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <h2 className="text-lg font-extrabold text-slate-900">Announcements</h2>
+                                        <p className="text-xs font-semibold text-slate-500">
+                                            {filteredAnnouncements.length} {filteredAnnouncements.length === 1 ? 'announcement' : 'announcements'}
+                                        </p>
+                                    </div>
                                     
                                     {/* URGENT HERO CAROUSEL */}
                                     {urgentAnnouncements.length > 0 && (

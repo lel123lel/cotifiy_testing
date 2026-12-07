@@ -22,6 +22,7 @@ export type Announcement = {
     body: string;
     body_html: string;
     image_url: string | null;
+    images?: { path: string; name: string; url: string }[];
     attachments: { path: string; name: string; url: string; size: string }[];
     event_date: string | null;
     event_end_date?: string | null;

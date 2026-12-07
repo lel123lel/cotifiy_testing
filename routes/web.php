@@ -37,7 +37,7 @@ Route::post('/client/chat', ChatbotController::class)
     ->name('client.chat');
 Route::redirect('/client', '/client/clientpage')
     ->middleware(['auth:web', 'private-cache', 'student-id-verified']);
-Route::get('/client/announcements', [ClientPageController::class, 'announcements'])
+Route::redirect('/client/announcements', '/client/clientpage')
     ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
     ->name('client.announcements.index');
 Route::get('/client/events', [ClientPageController::class, 'events'])

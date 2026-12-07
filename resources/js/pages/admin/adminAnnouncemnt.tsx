@@ -83,7 +83,9 @@ export default function AdminAnnouncements({
         () => announcements.find((announcement) => announcement.id === openAnnouncementId) ?? null,
     );
     const [isDeletingAnnouncement, setIsDeletingAnnouncement] = useState(false);
-    const [selectedImageName, setSelectedImageName] = useState('');
+    const [selectedImageFiles, setSelectedImageFiles] = useState<File[]>([]);
+    const [removedImagePaths, setRemovedImagePaths] = useState<string[]>([]);
+    const imagesInputRef = useRef<HTMLInputElement>(null);
     const [selectedAttachmentFiles, setSelectedAttachmentFiles] = useState<File[]>([]);
     const attachmentsInputRef = useRef<HTMLInputElement>(null);
     const [removedAttachmentPaths, setRemovedAttachmentPaths] = useState<string[]>([]);
@@ -140,6 +142,37 @@ export default function AdminAnnouncements({
             if (!alreadySelected) nextFiles.push(file);
         });
         syncSelectedAttachmentFiles(nextFiles);
+    };
+
+    const syncSelectedImageFiles = (files: File[]) => {
+        const input = imagesInputRef.current;
+        if (input) {
+            if (files.length === 0) {
+                input.value = '';
+            } else {
+                const transfer = new DataTransfer();
+                files.forEach((file) => transfer.items.add(file));
+                input.files = transfer.files;
+            }
+        }
+        setSelectedImageFiles(files);
+    };
+
+    const appendSelectedImageFiles = (files: FileList | null) => {
+        const nextFiles = [...selectedImageFiles];
+        Array.from(files ?? []).forEach((file) => {
+            const alreadySelected = nextFiles.some((selectedFile) => (
+                selectedFile.name === file.name
+                && selectedFile.size === file.size
+                && selectedFile.lastModified === file.lastModified
+            ));
+            if (!alreadySelected) nextFiles.push(file);
+        });
+        syncSelectedImageFiles(nextFiles);
+    };
+
+    const removeSelectedImageFile = (index: number) => {
+        syncSelectedImageFiles(selectedImageFiles.filter((_, fileIndex) => fileIndex !== index));
     };
 
     const removeSelectedAttachmentFile = (index: number) => {
@@ -289,12 +322,17 @@ export default function AdminAnnouncements({
         setIsUrgent(announcement?.is_urgent ?? false);
         setUrgentDays(announcement?.urgent_days ?? 1);
         setTargetDepartment(announcement?.target_department ?? '');
-        setSelectedImageName('');
+        syncSelectedImageFiles([]);
+        setRemovedImagePaths([]);
         syncSelectedAttachmentFiles([]);
         setRemovedAttachmentPaths([]);
         setGalleryEnabled(announcement?.gallery_enabled ?? false);
         setIsEditorOpen(true);
     };
+
+    const existingImages = (editingAnnouncement?.images ?? []).filter(
+        (image) => !removedImagePaths.includes(image.path),
+    );
 
     const insertMarkdown = (prefix: string, suffix = '', placeholder = 'text') => {
         const textarea = bodyTextareaRef.current;
@@ -695,6 +733,7 @@ export default function AdminAnnouncements({
                                 action={editingAnnouncement ? `${panelBase}/announcements/${editingAnnouncement.id}` : `${panelBase}/announcements`}
                                 onSuccess={() => setIsEditorOpen(false)}
                                 className="flex flex-col h-full"
+                                encType="multipart/form-data"
                             >
                                 {({ errors, processing }) => (
                                     <>
@@ -762,32 +801,92 @@ export default function AdminAnnouncements({
                                             </div>
 
                                             <div>
-                                                <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Cover image</label>
+                                                <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Cover images</label>
+                                                <p className="mb-2 text-xs text-slate-500">
+                                                    Upload one or more images. The first image becomes the cover; all others appear in the gallery.
+                                                </p>
                                                 <label className="flex flex-col items-center justify-center w-full min-h-32 border-2 border-dashed border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer relative overflow-hidden group">
-                                                    {selectedImageName ? (
-                                                        <p className="p-4 text-sm font-bold text-slate-700 text-center break-all">{selectedImageName}</p>
-                                                    ) : editingAnnouncement?.image_url ? (
-                                                        <img src={editingAnnouncement.image_url} alt="Announcement cover" className="w-full h-full object-contain" />
-                                                    ) : (
-                                                        <div className="text-center p-4">
-                                                            <p className="text-sm font-bold text-slate-700 mb-1">Choose an image</p>
-                                                            <p className="text-[10px] text-slate-500">JPG, PNG, GIF or WebP · up to 5 MB</p>
-                                                        </div>
-                                                    )}
+                                                    <div className="text-center p-4">
+                                                        <i className="fa-solid fa-cloud-arrow-up mb-1.5 text-2xl text-slate-400"></i>
+                                                        <p className="text-sm font-bold text-slate-700 mb-1">Choose images</p>
+                                                        <p className="text-[10px] text-slate-500">JPG, PNG, GIF or WebP · up to 5 MB each · multiple allowed</p>
+                                                    </div>
                                                     <input
+                                                        ref={imagesInputRef}
+                                                        id="images"
                                                         type="file"
-                                                        name="image"
+                                                        name="images[]"
                                                         accept="image/jpeg,image/png,image/gif,image/webp"
-                                                        onChange={(event) => setSelectedImageName(event.currentTarget.files?.[0]?.name ?? '')}
+                                                        multiple
+                                                        onChange={(event) => appendSelectedImageFiles(event.currentTarget.files)}
                                                         className="absolute inset-0 opacity-0 cursor-pointer"
                                                     />
                                                 </label>
-                                                {errors.image && <p className="mt-1 text-xs font-bold text-red-600">{errors.image}</p>}
-                                                {(selectedImageName || editingAnnouncement?.image_url) && (
-                                                    <p role="status" className="mt-2 text-xs font-semibold text-emerald-700">
-                                                        {selectedImageName ? 'Cover image selected and ready to upload.' : 'Cover image already uploaded.'}
-                                                    </p>
+                                                {errors.images && <p className="mt-1 text-xs font-bold text-red-600">{errors.images}</p>}
+                                                {Object.entries(errors)
+                                                    .filter(([key]) => key.startsWith('images.'))
+                                                    .map(([key, error]) => (
+                                                        <p key={key} className="mt-1 text-xs font-bold text-red-600">{error}</p>
+                                                    ))}
+
+                                                {selectedImageFiles.length > 0 && (
+                                                    <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                                                        <p role="status" className="mb-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                                                            <i className="fa-solid fa-circle-check"></i>
+                                                            {selectedImageFiles.length} image{selectedImageFiles.length === 1 ? '' : 's'} ready to upload
+                                                        </p>
+                                                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                                            {selectedImageFiles.map((file, index) => (
+                                                                <div key={`${file.name}-${file.size}-${file.lastModified}`} className="group relative aspect-square overflow-hidden rounded-lg border border-emerald-200 bg-white">
+                                                                    <img src={URL.createObjectURL(file)} alt={file.name} className="h-full w-full object-cover" />
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeSelectedImageFile(index)}
+                                                                        aria-label={`Remove ${file.name}`}
+                                                                        className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-md transition hover:bg-rose-700"
+                                                                    >
+                                                                        <i className="fa-solid fa-xmark text-[10px]"></i>
+                                                                    </button>
+                                                                    <div className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-1 py-0.5 text-[9px] font-semibold text-white">
+                                                                        {file.name}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
                                                 )}
+
+                                                {existingImages.length > 0 && (
+                                                    <div className="mt-3">
+                                                        <p className="mb-2 text-xs font-semibold text-slate-600">Currently uploaded images:</p>
+                                                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                                            {existingImages.map((image) => (
+                                                                <div key={image.path} className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white">
+                                                                    <img src={image.url} alt="Uploaded" className="h-full w-full object-cover" />
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setRemovedImagePaths((paths) => [...paths, image.path])}
+                                                                        aria-label="Remove uploaded image"
+                                                                        className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-md transition hover:bg-rose-700"
+                                                                    >
+                                                                        <i className="fa-solid fa-xmark text-[10px]"></i>
+                                                                    </button>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                        {removedImagePaths.length > 0 && (
+                                                            <p className="mt-2 text-xs font-semibold text-rose-600">
+                                                                {removedImagePaths.length} image{removedImagePaths.length === 1 ? '' : 's'} will be removed on save.
+                                                            </p>
+                                                        )}
+                                                        {removedImagePaths.map((path) => (
+                                                            <input key={path} type="hidden" name="remove_images[]" value={path} />
+                                                        ))}
+                                                    </div>
+                                                )}
+                                                {existingImages.length === 0 && removedImagePaths.map((path) => (
+                                                    <input key={path} type="hidden" name="remove_images[]" value={path} />
+                                                ))}
                                             </div>
 
                                             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -915,6 +1014,7 @@ export default function AdminAnnouncements({
                                                             <AnnouncementDateRangePicker
                                                                 startDate={eventDateRange.startDate}
                                                                 endDate={eventDateRange.endDate}
+                                                                disablePastDates={!editingAnnouncement}
                                                                 onChange={(startDate, endDate) => setEventDateRange({ startDate, endDate })}
                                                             />
                                                         </div>

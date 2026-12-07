@@ -56,6 +56,28 @@ test('an admin can target all departments or a specific department and mark an a
     expect($event->category)->toBe('Event')
         ->and($event->target_department)->toBeNull();
 });
+
+test('a new event cannot be scheduled before today', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin-past-event@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.announcements.store'), [
+            'title' => 'Past event',
+            'category' => 'Event',
+            'posted_by' => 'Office of the Registrar',
+            'body' => 'An event in the past.',
+            'event_date' => now()->subDay()->toDateString(),
+            'event_end_date' => now()->subDay()->toDateString(),
+        ])
+        ->assertSessionHasErrors('event_date');
+
+    $this->assertDatabaseMissing('announcement', ['title' => 'Past event']);
+});
+
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -443,6 +465,9 @@ test('staff can restrict announcements and events to their college', function ()
 
     $this->actingAs($technologyStudent, 'web')
         ->get(route('client.announcements.index'))
+        ->assertRedirect(route('client.clientpage'));
+
+    $this->get(route('client.clientpage'))
         ->assertInertia(fn ($page) => $page
             ->has('announcements', 2)
             ->where('announcements.0.id', $announcement->id)
@@ -455,6 +480,9 @@ test('staff can restrict announcements and events to their college', function ()
 
     $this->actingAs($engineeringStudent, 'web')
         ->get(route('client.announcements.index'))
+        ->assertRedirect(route('client.clientpage'));
+
+    $this->get(route('client.clientpage'))
         ->assertInertia(fn ($page) => $page->has('announcements', 0));
 
     $this->get(route('client.events'))

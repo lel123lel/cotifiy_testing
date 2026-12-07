@@ -378,10 +378,6 @@ export default function ClientReadMore({
                                     Home
                                 </Link>
                                 <i className="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
-                                <Link href="/client/announcements" className="hover:text-ctu-lightblue transition-colors rounded">
-                                    Announcements
-                                </Link>
-                                <i className="fa-solid fa-chevron-right text-[8px] text-slate-400"></i>
                                 <span className="max-w-[200px] truncate text-slate-700">
                                     {announcement.title}
                                 </span>

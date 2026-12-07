@@ -147,22 +147,14 @@ export default function StaffSidebar({
                         href="/staff/settings"
                         onClick={handleNavigationStart}
                         onFinish={handleNavigationFinish}
-                        className={`mb-2 flex w-full items-center rounded-xl py-3.5 text-left text-[15px] font-bold transition-all group ${
+                        aria-current={activePage === 'settings' ? 'page' : undefined}
+                        className={`mb-1 flex items-center gap-3 rounded-xl py-3 transition-all ${
                             activePage === 'settings'
                                 ? 'bg-[#3b82f6] text-white shadow-sm'
                                 : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
                         }`}
-                        title={!isExpanded ? 'Settings' : undefined}
+                        title={!isExpanded ? 'Staff profile' : undefined}
                     >
-                        <span className="flex w-14 shrink-0 justify-center">
-                            <i className="fa-solid fa-gear w-5 text-center text-lg"></i>
-                        </span>
-                        <span className={`min-w-0 whitespace-nowrap transition-opacity duration-300 ${isExpanded ? 'opacity-100' : 'w-0 overflow-hidden opacity-0'}`}>
-                            Settings
-                        </span>
-                    </Link>
-
-                    <div className="mb-1 flex items-center gap-3 py-3">
                         <span className="flex w-14 shrink-0 justify-center">
                             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ctu-lightblue text-sm font-bold text-white ring-2 ring-transparent">
                                 {userName.charAt(0).toUpperCase()}
@@ -172,7 +164,7 @@ export default function StaffSidebar({
                             <p className="text-white text-[15px] font-extrabold truncate">{userName.split(' ')[0]}</p>
                             <p className="text-slate-400 text-xs font-semibold truncate">{staffDepartment ?? 'No department assigned'}</p>
                         </div>
-                    </div>
+                    </Link>
                     
                     {/* Logout Trigger */}
                     <button
