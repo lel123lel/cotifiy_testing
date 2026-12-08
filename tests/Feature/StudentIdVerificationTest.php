@@ -2,6 +2,7 @@
 
 use App\Models\AdminUser;
 use App\Models\User;
+use App\Notifications\StudentIdVerificationApproved;
 use App\Notifications\StudentIdVerificationNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -70,7 +71,7 @@ test('admins can inspect pending IDs through a protected image route', function 
         ->assertRedirect(route('login'));
 });
 
-test('admin approval unlocks the student and sends an in-app notification', function () {
+test('admin approval unlocks the student and sends an email notification only', function () {
     Notification::fake();
     $admin = AdminUser::create([
         'name' => 'Site Admin',
@@ -86,11 +87,18 @@ test('admin approval unlocks the student and sends an in-app notification', func
 
     expect($user->fresh()->student_id_verification_status)->toBe('approved')
         ->and($user->fresh()->student_id_verified_at)->not->toBeNull();
-    Notification::assertSentTo(
-        $user,
-        StudentIdVerificationNotification::class,
-        fn (StudentIdVerificationNotification $notification) => $notification->type === 'student_id_verification_approved',
-    );
+    Notification::assertSentTo($user, StudentIdVerificationApproved::class, function (
+        StudentIdVerificationApproved $notification,
+        array $channels,
+    ) use ($user): bool {
+        $mail = $notification->toMail($user);
+
+        return $channels === ['mail']
+            && $mail->subject === 'Student ID verification approved'
+            && $mail->actionText === 'Go to Cotify'
+            && $mail->actionUrl === route('client.clientpage');
+    });
+    Notification::assertNotSentTo($user, StudentIdVerificationNotification::class);
 
     $this->actingAs($user->fresh(), 'web')
         ->get(route('client.profile'))

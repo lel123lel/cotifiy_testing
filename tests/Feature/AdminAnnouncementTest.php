@@ -1273,6 +1273,8 @@ test('the admin dashboard shows recent announcements and upcoming events from th
             ->where('recentAnnouncements.1.id', $announcement->id)
             ->where('upcomingEvents.0.id', $upcomingEvent->id)
             ->where('upcomingEvents.0.event_date', now()->addDays(3)->toDateString())
+            ->where('upcomingEvents.0.body', 'Join us at the campus fair.')
+            ->where('upcomingEvents.0.posted_by', 'Student Affairs')
             ->where('eventCount', 2)
             ->where('activeStudentCount', 0)
             ->missing('upcomingEvents.1'));

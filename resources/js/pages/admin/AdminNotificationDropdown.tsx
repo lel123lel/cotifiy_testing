@@ -63,6 +63,16 @@ export default function AdminNotificationDropdown() {
         });
     };
 
+    const clearNotifications = () => {
+        if (!window.confirm('Clear all notifications for your account? This cannot be undone.')) return;
+
+        router.delete('/admin/notifications', {
+            preserveScroll: true,
+            showProgress: false,
+            onSuccess: () => setIsOpen(false),
+        });
+    };
+
     return (
         <div ref={menuRef} className="relative">
             <button
@@ -127,16 +137,26 @@ export default function AdminNotificationDropdown() {
                             <p className="px-4 py-6 text-center text-sm text-slate-500">No notifications yet.</p>
                         )}
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setIsOpen(false);
-                            router.visit('/admin/announcements');
-                        }}
-                        className="block w-full border-t border-slate-100 px-4 py-3 text-center text-xs font-bold text-ctu-lightblue hover:bg-slate-50"
-                    >
-                        View announcements
-                    </button>
+                    <div className="flex items-center justify-between border-t border-slate-100">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsOpen(false);
+                                router.visit('/admin/notifications');
+                            }}
+                            className="px-4 py-3 text-xs font-bold text-ctu-lightblue hover:bg-slate-50"
+                        >
+                            View all
+                        </button>
+                        <button
+                            type="button"
+                            onClick={clearNotifications}
+                            disabled={adminRecentNotifications.length === 0}
+                            className="px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white"
+                        >
+                            Clear all
+                        </button>
+                    </div>
                 </div>
             )}
         </div>

@@ -159,9 +159,15 @@ Route::get('/admin/events', [AnnouncementController::class, 'events'])
 Route::post('/admin/notifications/{notification}/read', [AdminNotificationController::class, 'markRead'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.notifications.read');
+Route::get('/admin/notifications', [AdminNotificationController::class, 'index'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.notifications.index');
 Route::post('/admin/notifications/mark-all-read', [AdminNotificationController::class, 'markAllRead'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.notifications.mark-all-read');
+Route::delete('/admin/notifications', [AdminNotificationController::class, 'clear'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.notifications.clear');
 Route::post('/admin/announcements/{announcement}/comments', [AdminAnnouncementDiscussionController::class, 'storeAnnouncementComment'])
     ->middleware(['auth:admin', 'private-cache', 'throttle:20,1'])
     ->name('admin.announcements.comments.store');

@@ -77,6 +77,16 @@ export default function ClientNotificationDropdown({
         });
     };
 
+    const clearNotifications = () => {
+        if (!window.confirm('Clear all notifications for your account? This cannot be undone.')) return;
+
+        router.delete('/client/notifications', {
+            preserveScroll: true,
+            showProgress: false,
+            onSuccess: () => setIsOpen(false),
+        });
+    };
+
     return (
         <div ref={menuRef} className="relative">
             <button
@@ -140,13 +150,23 @@ export default function ClientNotificationDropdown({
                             <p className="px-4 py-6 text-center text-sm text-slate-500">No notifications yet.</p>
                         )}
                     </div>
-                    <Link
-                        href="/client/notifications"
-                        onClick={() => setIsOpen(false)}
-                        className="block border-t border-slate-100 px-4 py-3 text-center text-xs font-bold text-ctu-lightblue hover:bg-slate-50"
-                    >
-                        View all notifications
-                    </Link>
+                    <div className="flex items-center justify-between border-t border-slate-100">
+                        <Link
+                            href="/client/notifications"
+                            onClick={() => setIsOpen(false)}
+                            className="px-4 py-3 text-xs font-bold text-ctu-lightblue hover:bg-slate-50"
+                        >
+                            View all
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={clearNotifications}
+                            disabled={recentNotifications.length === 0}
+                            className="px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white"
+                        >
+                            Clear all
+                        </button>
+                    </div>
                 </div>
             )}
         </div>

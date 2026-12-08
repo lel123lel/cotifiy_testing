@@ -7,6 +7,7 @@ use App\Models\AdminUser;
 use App\Models\Office;
 use App\Models\StaffUser;
 use App\Models\User;
+use App\Notifications\StudentIdVerificationApproved;
 use App\Notifications\StudentIdVerificationNotification;
 use App\Support\CollegeDepartment;
 use Illuminate\Http\RedirectResponse;
@@ -111,12 +112,7 @@ class UserController extends Controller
             'student_id_rejection_reason' => null,
         ])->save();
 
-        $user->notify(new StudentIdVerificationNotification(
-            'Student ID approved',
-            'Your student ID has been verified. You can now access your Cotify account.',
-            route('client.clientpage'),
-            'student_id_verification_approved',
-        ));
+        $user->notify(new StudentIdVerificationApproved);
 
         return back();
     }

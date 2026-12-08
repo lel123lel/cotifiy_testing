@@ -5,15 +5,7 @@ import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncemen
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 
-type UpcomingEvent = {
-    id: number;
-    title: string;
-    event_date: string;
-    start_time: string | null;
-    end_time: string | null;
-    location: string | null;
-    capacity?: number;
-};
+type UpcomingEvent = Announcement & { event_date: string };
 
 type DiscussionMessage = {
     id: number;
@@ -251,7 +243,13 @@ export default function admin({
                                             const eventDate = new Date(`${event.event_date}T00:00:00`);
 
                                             return (
-                                                <div key={event.id} className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                                                <button
+                                                    type="button"
+                                                    key={event.id}
+                                                    onClick={() => setSelectedAnnouncement(event)}
+                                                    aria-label={`View event announcement: ${event.title}`}
+                                                    className="group relative flex w-full items-start gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-600"
+                                                >
                                                     <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${urgency.spineColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
                                                     <div className={`flex min-w-[64px] shrink-0 flex-col items-center justify-center rounded-xl p-3 ${urgency.calendarBg} ${urgency.calendarText}`}>
                                                         <span className="text-[10px] font-extrabold uppercase tracking-widest">{eventDate.toLocaleDateString(undefined, { month: 'short' })}</span>
@@ -280,7 +278,7 @@ export default function admin({
                                                             {event.location || 'TBA'}
                                                         </p>
                                                     </div>
-                                                </div>
+                                                </button>
                                             );
                                         })}
                                     </div>

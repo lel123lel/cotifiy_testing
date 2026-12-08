@@ -28,19 +28,62 @@ test('an admin can open the announcements page from the dashboard navigation', f
             ->has('discussions'));
 });
 
+test('admin and staff announcement views receive every uploaded image', function () {
+    $announcement = Announcement::create([
+        'title' => 'Photo announcement',
+        'category' => 'General',
+        'posted_by' => 'Office of the Registrar',
+        'date' => now()->toDateString(),
+        'body' => 'An announcement with two photos.',
+        'image' => 'announcements/cover.jpg',
+        'gallery_images' => [
+            ['path' => 'announcements/second.jpg', 'name' => 'second.jpg'],
+        ],
+    ]);
+
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin-images@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.announcements.index'))
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/adminAnnouncemnt')
+            ->where('announcements.0.id', $announcement->id)
+            ->where('announcements.0.images.0.url', '/storage/announcements/cover.jpg')
+            ->where('announcements.0.images.1.url', '/storage/announcements/second.jpg'));
+
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'staff-images@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($staff, 'staff')
+        ->get(route('staff.announcements.index'))
+        ->assertInertia(fn ($page) => $page
+            ->component('staff/staffannouncement')
+            ->where('announcements.0.id', $announcement->id)
+            ->where('announcements.0.images.0.url', '/storage/announcements/cover.jpg')
+            ->where('announcements.0.images.1.url', '/storage/announcements/second.jpg'));
+});
+
 test('an admin can open the events page from the dashboard navigation', function () {
     $admin = AdminUser::create([
         'name' => 'Site Admin',
         'email' => 'admin@example.com',
         'password' => 'secret-password',
     ]);
+    $eventDate = now()->addWeek()->toDateString();
     $event = Announcement::create([
         'title' => 'Campus orientation',
         'category' => 'Event',
         'posted_by' => 'Office of the Registrar',
         'date' => now()->toDateString(),
         'body' => 'Welcome to campus.',
-        'event_date' => now()->addWeek()->toDateString(),
+        'event_date' => $eventDate,
         'start_time' => '09:00',
         'end_time' => '12:00',
         'location' => 'Main Hall',
@@ -53,7 +96,7 @@ test('an admin can open the events page from the dashboard navigation', function
             ->component('admin/adminEvent')
             ->where('events.0.id', $event->id)
             ->where('events.0.title', 'Campus orientation')
-            ->where('events.0.date', now()->addWeek()->toDateString())
+            ->where('events.0.date', $eventDate)
             ->where('events.0.venue', 'Main Hall')
             ->where('events.0.status', 'Upcoming'));
 });

@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ClientNotificationDropdown from './ClientNotificationDropdown';
 import ClientNavbar from './ClientNavbar';
+import AnnouncementImageGallery from '../functions/announcementimagegallery';
 
 interface Announcement {
     id: number;
@@ -1196,96 +1197,12 @@ function FeedGallery({
         );
     }
 
-    // 2 images → side by side
-    if (images.length === 2) {
-        return (
-            <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
-                {images.map((img, i) => (
-                    <button
-                        key={i}
-                        type="button"
-                        onClick={() => onOpen(i)}
-                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 1}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                        <div className="absolute bottom-2 right-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            {i + 1}
-                        </div>
-                    </button>
-                ))}
-            </div>
-        );
-    }
-
-    // 3 images → 1 large + 2 stacked
-    if (images.length === 3) {
-        return (
-            <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
-                <button
-                    type="button"
-                    onClick={() => onOpen(0)}
-                    className="group/img relative row-span-2 aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
-                >
-                    <img
-                        src={images[0]}
-                        alt={`${title} — 1`}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                </button>
-                {images.slice(1).map((img, i) => (
-                    <button
-                        key={i + 1}
-                        type="button"
-                        onClick={() => onOpen(i + 1)}
-                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 2}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                    </button>
-                ))}
-            </div>
-        );
-    }
-
-    // 4+ → 2×2 with +N more overlay on the last
-    const visible = images.slice(0, 4);
-    const remaining = images.length - 4;
     return (
-        <div className="mb-10 grid grid-cols-2 gap-2 sm:gap-3">
-            {visible.map((img, i) => {
-                const isLast = i === 3;
-                return (
-                    <button
-                        key={i}
-                        type="button"
-                        onClick={() => onOpen(i)}
-                        className="group/img relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 1}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        {isLast && remaining > 0 && (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
-                                <span className="text-2xl font-extrabold text-white">+{remaining}</span>
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">more</span>
-                            </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                    </button>
-                );
-            })}
-        </div>
+        <AnnouncementImageGallery
+            images={images}
+            title={title}
+            onOpen={onOpen}
+            className="mb-10"
+        />
     );
 }

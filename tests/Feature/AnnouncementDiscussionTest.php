@@ -610,10 +610,28 @@ test('client comments notify the staff author and all admins, but not other staf
         ->where('openAnnouncementId', $announcement->id)
         ->where('openAnnouncementSection', 'comments'));
 
+    $this->get(route('admin.notifications.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/adminnotif')
+            ->has('notifications', 2)
+            ->where('notifications.0.title', 'New comment on an announcement')
+            ->where(
+                'notifications.0.link',
+                route('admin.announcements.index', [
+                    'announcement' => $announcement->id,
+                    'section' => 'comments',
+                ]),
+            ));
+
     $notification = $admin->notifications()->firstOrFail();
     $this->post(route('admin.notifications.read', $notification->id))
         ->assertRedirect();
     expect($notification->fresh()->read_at)->not->toBeNull();
+
+    $this->delete(route('admin.notifications.clear'))->assertRedirect();
+    expect($admin->fresh()->notifications()->count())->toBe(0)
+        ->and($admins->last()->fresh()->notifications()->count())->toBe(2);
 });
 
 test('staff can mark their own discussion notifications read', function () {

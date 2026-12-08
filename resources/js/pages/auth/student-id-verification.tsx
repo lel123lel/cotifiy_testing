@@ -100,7 +100,7 @@ export default function StudentIdVerification({ status, rejectionReason }: Props
                                 <div className="flex items-start gap-3">
                                     <i className="fa-solid fa-bell mt-0.5 text-blue-600" aria-hidden="true"></i>
                                     <p className="text-sm leading-6 text-slate-700">
-                                        We will send an in-app notification when your ID review is complete. You can sign in again later; this page will remain available until approval.
+                                        We will send an Email notification when your ID review is complete. You can sign in again later; this page will remain available until approval.
                                     </p>
                                 </div>
                             </div>

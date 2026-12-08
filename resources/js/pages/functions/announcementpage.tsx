@@ -1,5 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import AnnouncementImageGallery from './announcementimagegallery';
 
 export type Announcement = {
     id: number;
@@ -104,8 +105,7 @@ export default function AnnouncementPage({
     const articleRef = useRef<HTMLElement>(null);
     const galleryInputRef = useRef<HTMLInputElement>(null);
     
-    // Image Zoom State
-    const [isImageZoomed, setIsImageZoomed] = useState(false);
+    const [zoomedImageIndex, setZoomedImageIndex] = useState<number | null>(null);
 
     // Reading Progress Logic
     const [readProgress, setReadProgress] = useState(0);
@@ -128,7 +128,12 @@ export default function AnnouncementPage({
         };
     }, []);
 
-    // Lock body scroll when image zoom is open
+    const uploadedAnnouncementImages = announcement?.images?.map((image) => image.url).filter(Boolean) ?? [];
+    const announcementImages = uploadedAnnouncementImages.length > 0
+        ? uploadedAnnouncementImages
+        : announcement?.image_url ? [announcement.image_url] : [];
+    const isImageZoomed = zoomedImageIndex !== null;
+
     useEffect(() => {
         if (isImageZoomed) {
             document.body.style.overflow = 'hidden';
@@ -139,6 +144,25 @@ export default function AnnouncementPage({
             document.body.style.overflow = 'unset';
         };
     }, [isImageZoomed]);
+
+    useEffect(() => {
+        if (zoomedImageIndex === null || announcementImages.length < 2) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setZoomedImageIndex(null);
+            if (event.key === 'ArrowRight') {
+                setZoomedImageIndex((index) => index === null ? null : (index + 1) % announcementImages.length);
+            }
+            if (event.key === 'ArrowLeft') {
+                setZoomedImageIndex((index) => index === null
+                    ? null
+                    : (index - 1 + announcementImages.length) % announcementImages.length);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [announcementImages.length, zoomedImageIndex]);
 
     const [activeTab, setActiveTab] = useState<'announcement' | 'comments' | 'analytics' | 'gallery'>(initialTab);
 
@@ -317,9 +341,9 @@ export default function AnnouncementPage({
                                             
                                             {/* CINEMATIC HERO */}
                                             <div className="relative overflow-hidden">
-                                                {announcement.image_url && failedImageUrl !== announcement.image_url ? (
+                                                {announcementImages[0] && failedImageUrl !== announcementImages[0] ? (
                                                     <>
-                                                        <img src={announcement.image_url} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-40 hero-backdrop" />
+                                                        <img src={announcementImages[0]} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-40 hero-backdrop" />
                                                         <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-slate-900/60" />
                                                         <div className={`absolute inset-0 bg-gradient-to-tr ${getCategorySpine(announcement.category)} opacity-10 mix-blend-overlay`} />
                                                     </>
@@ -424,16 +448,23 @@ export default function AnnouncementPage({
                                                 <div className="mx-auto max-w-4xl">
                                                     
                                                     {/* Zoomable Main Image */}
-                                                    {announcement.image_url && failedImageUrl !== announcement.image_url && (
+                                                    {announcementImages.length > 1 ? (
+                                                        <AnnouncementImageGallery
+                                                            images={announcementImages}
+                                                            title={announcement.title}
+                                                            onOpen={setZoomedImageIndex}
+                                                            className="mx-auto mb-10 max-w-4xl"
+                                                        />
+                                                    ) : announcementImages[0] && failedImageUrl !== announcementImages[0] && (
                                                         <div 
                                                             className="group relative mx-auto mb-10 flex max-w-full items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-4 cursor-pointer transition-all hover:bg-slate-100"
-                                                            onClick={() => setIsImageZoomed(true)}
+                                                            onClick={() => setZoomedImageIndex(0)}
                                                         >
                                                             <img 
-                                                                src={announcement.image_url} 
+                                                                src={announcementImages[0]}
                                                                 alt={announcement.title} 
                                                                 className="h-auto w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]" 
-                                                                onError={() => setFailedImageUrl(announcement.image_url)} 
+                                                                onError={() => setFailedImageUrl(announcementImages[0])}
                                                             />
                                                             {/* Hover Zoom Icon */}
                                                             <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/5 group-hover:opacity-100">
@@ -701,22 +732,51 @@ export default function AnnouncementPage({
             </div>
 
             {/* ============ IMAGE ZOOM MODAL ============ */}
-            {isImageZoomed && announcement.image_url && (
+            {zoomedImageIndex !== null && announcementImages[zoomedImageIndex] && (
                 <div 
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/90 p-4 backdrop-blur-md animate-fade-in cursor-zoom-out"
-                    onClick={() => setIsImageZoomed(false)}
+                    onClick={() => setZoomedImageIndex(null)}
                 >
                     <button 
                         className="absolute top-6 right-6 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-110 z-10"
-                        onClick={() => setIsImageZoomed(false)}
+                        onClick={() => setZoomedImageIndex(null)}
                         aria-label="Close image"
                     >
                         <i className="fa-solid fa-xmark text-xl"></i>
                     </button>
                     
+                    {announcementImages.length > 1 && (
+                        <>
+                            <span className="absolute left-6 top-6 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                                {zoomedImageIndex + 1} / {announcementImages.length}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    setZoomedImageIndex((zoomedImageIndex - 1 + announcementImages.length) % announcementImages.length);
+                                }}
+                                aria-label="Previous image"
+                                className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md hover:bg-white/20 sm:left-6"
+                            >
+                                <i className="fa-solid fa-chevron-left" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    setZoomedImageIndex((zoomedImageIndex + 1) % announcementImages.length);
+                                }}
+                                aria-label="Next image"
+                                className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md hover:bg-white/20 sm:right-6"
+                            >
+                                <i className="fa-solid fa-chevron-right" />
+                            </button>
+                        </>
+                    )}
                     <img
-                        src={announcement.image_url}
-                        alt={announcement.title}
+                        src={announcementImages[zoomedImageIndex]}
+                        alt={`${announcement.title} — ${zoomedImageIndex + 1}`}
                         className="max-h-[90vh] max-w-full rounded-lg object-contain animate-pop-in cursor-default shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     />

@@ -83,6 +83,7 @@ class ClientPageController extends Controller
                 'date',
                 'body',
                 'image',
+                'gallery_images',
                 'event_date',
                 'event_end_date',
                 'start_time',
@@ -109,6 +110,7 @@ class ClientPageController extends Controller
                 'date',
                 'body',
                 'image',
+                'gallery_images',
                 'event_date',
                 'event_end_date',
                 'start_time',
@@ -313,6 +315,7 @@ class ClientPageController extends Controller
             'image' => $announcement->image
                 ? Storage::disk('public')->url($announcement->image)
                 : null,
+            'images' => $this->announcementImageUrls($announcement),
             'attachments' => array_map(function (array $attachment): array {
                 $path = $attachment['path'];
                 $size = Storage::disk('public')->size($path);
@@ -362,11 +365,30 @@ class ClientPageController extends Controller
             'image' => $announcement->image
                 ? Storage::disk('public')->url($announcement->image)
                 : null,
+            'images' => $this->announcementImageUrls($announcement),
             'event_date' => $announcement->event_date?->toDateString(),
             'event_end_date' => $announcement->event_end_date?->toDateString(),
             'start_time' => $announcement->start_time,
             'end_time' => $announcement->end_time,
             'location' => $announcement->location,
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function announcementImageUrls(Announcement $announcement): array
+    {
+        $images = [];
+
+        if ($announcement->image) {
+            $images[] = Storage::disk('public')->url($announcement->image);
+        }
+
+        foreach ($announcement->gallery_images ?? [] as $image) {
+            $images[] = Storage::disk('public')->url($image['path']);
+        }
+
+        return $images;
     }
 }

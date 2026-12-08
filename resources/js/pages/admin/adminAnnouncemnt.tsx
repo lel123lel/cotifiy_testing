@@ -801,9 +801,9 @@ export default function AdminAnnouncements({
                                             </div>
 
                                             <div>
-                                                <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Cover images</label>
+                                                <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Images</label>
                                                 <p className="mb-2 text-xs text-slate-500">
-                                                    Upload one or more images. The first image becomes the cover; all others appear in the gallery.
+                                                    Upload one or more images to display together in the announcement.
                                                 </p>
                                                 <label className="flex flex-col items-center justify-center w-full min-h-32 border-2 border-dashed border-slate-300 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer relative overflow-hidden group">
                                                     <div className="text-center p-4">

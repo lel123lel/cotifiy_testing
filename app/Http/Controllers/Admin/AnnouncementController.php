@@ -70,15 +70,7 @@ class AnnouncementController extends Controller
                 ->orderBy('id')
                 ->limit(5)
                 ->get()
-                ->map(fn (Announcement $announcement) => [
-                    'id' => $announcement->id,
-                    'title' => $announcement->title,
-                    'event_date' => $announcement->event_date->toDateString(),
-                    'event_end_date' => $announcement->event_end_date?->toDateString() ?? $announcement->event_date->toDateString(),
-                    'start_time' => $announcement->start_time,
-                    'end_time' => $announcement->end_time,
-                    'location' => $announcement->location,
-                ]),
+                ->map(fn (Announcement $announcement) => $this->announcementData($announcement)),
             'publishedThisMonthCount' => $publishedThisMonthCount,
             'publishedChangeFromLastMonth' => $publishedThisMonthCount - $publishedLastMonthCount,
             'eventCount' => Announcement::query()->where('status', 'Published')->where('category', 'Event')->count(),
@@ -815,6 +807,7 @@ class AnnouncementController extends Controller
             'image_url' => $announcement->image
                 ? Storage::disk('public')->url($announcement->image)
                 : null,
+            'images' => $this->announcementImageData($announcement),
             'attachments' => $this->attachmentData($announcement),
             'gallery_enabled' => $announcement->gallery_enabled,
             'gallery_images' => $this->galleryImageData($announcement),

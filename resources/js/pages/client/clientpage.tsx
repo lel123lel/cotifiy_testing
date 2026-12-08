@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ClientNotificationDropdown from './ClientNotificationDropdown';
 import ClientNavbar from './ClientNavbar';
+import AnnouncementImageGallery from '../functions/announcementimagegallery';
 
 interface Announcement {
     id: number;
@@ -920,93 +921,5 @@ function FeedGallery({
         );
     }
 
-    // 2 images → side-by-side
-    if (images.length === 2) {
-        return (
-            <div className="grid grid-cols-2 gap-1 bg-slate-100">
-                {images.map((img, i) => (
-                    <button
-                        key={i}
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); onOpen(i); }}
-                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 1}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                    </button>
-                ))}
-            </div>
-        );
-    }
-
-    // 3 images → 1 big + 2 small
-    if (images.length === 3) {
-        return (
-            <div className="grid grid-cols-2 gap-1 bg-slate-100">
-                <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); onOpen(0); }}
-                    className="group/img relative row-span-2 overflow-hidden bg-slate-900"
-                >
-                    <img
-                        src={images[0]}
-                        alt={`${title} — 1`}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                </button>
-                {images.slice(1).map((img, i) => (
-                    <button
-                        key={i + 1}
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); onOpen(i + 1); }}
-                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 2}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                    </button>
-                ))}
-            </div>
-        );
-    }
-
-    // 4+ images → 2x2 grid with "+N more" overlay on the last
-    const visible = images.slice(0, 4);
-    const remaining = images.length - 4;
-    return (
-        <div className="grid grid-cols-2 gap-1 bg-slate-100">
-            {visible.map((img, i) => {
-                const isLast = i === 3;
-                return (
-                    <button
-                        key={i}
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); onOpen(i); }}
-                        className="group/img relative aspect-square overflow-hidden bg-slate-900"
-                    >
-                        <img
-                            src={img}
-                            alt={`${title} — ${i + 1}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                        />
-                        {isLast && remaining > 0 && (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
-                                <span className="text-2xl font-extrabold text-white">+{remaining}</span>
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-white/80">more</span>
-                            </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/0 transition-colors group-hover/img:bg-black/10" />
-                    </button>
-                );
-            })}
-        </div>
-    );
+    return <AnnouncementImageGallery images={images} title={title} onOpen={onOpen} />;
 }

@@ -22,6 +22,9 @@ test('the client page displays announcements from the database', function () {
         'date' => now()->toDateString(),
         'body' => 'The latest update.',
         'image' => 'announcements/latest.jpg',
+        'gallery_images' => [
+            ['path' => 'announcements/latest-extra.jpg', 'name' => 'latest-extra.jpg'],
+        ],
     ]);
 
     $this->actingAs($user, 'web')
@@ -32,6 +35,7 @@ test('the client page displays announcements from the database', function () {
             ->where('announcements.0.id', $latestAnnouncement->id)
             ->where('announcements.0.content', 'The latest update.')
             ->where('announcements.0.image', '/storage/announcements/latest.jpg')
+            ->where('announcements.0.images.1', '/storage/announcements/latest-extra.jpg')
             ->where('announcements.1.id', $olderAnnouncement->id));
 });
 
@@ -247,6 +251,9 @@ test('the client can open an announcement in the read more page', function () {
         'date' => now()->toDateString(),
         'body' => 'Full announcement details.',
         'image' => 'announcements/event.jpg',
+        'gallery_images' => [
+            ['path' => 'announcements/event-extra.jpg', 'name' => 'event-extra.jpg'],
+        ],
         'event_date' => now()->addWeek()->toDateString(),
         'start_time' => '09:00',
         'end_time' => '10:00',
@@ -262,6 +269,7 @@ test('the client can open an announcement in the read more page', function () {
             ->where('announcement.title', 'Campus event')
             ->where('announcement.content', 'Full announcement details.')
             ->where('announcement.image', '/storage/announcements/event.jpg')
+            ->where('announcement.images.1', '/storage/announcements/event-extra.jpg')
             ->where('announcement.location', 'Main Hall')
             ->where('announcement.albums', []));
 });
