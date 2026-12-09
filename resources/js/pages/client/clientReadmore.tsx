@@ -346,7 +346,7 @@ export default function ClientReadMore({
 
             <div className="font-sans text-slate-800 bg-slate-50 antialiased h-screen flex overflow-hidden relative">
                 
-                <ClientNavbar activePage="announcements" announcementTitle={announcement.title} />
+                <ClientNavbar announcementTitle={announcement.title} />
 
                 {/* MAIN CONTENT */}
                 <div className="flex-1 flex flex-col bg-transparent overflow-hidden relative w-full z-10">
