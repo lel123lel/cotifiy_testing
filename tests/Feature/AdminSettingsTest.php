@@ -84,7 +84,13 @@ test('an admin can log out and lose access to admin pages', function () {
         ->assertRedirect(route('login'));
 });
 
-test('staff can view the shared settings page and change their password', function () {
+test('staff can view the shared settings page and request a password change', function () {
+    AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'admin-password',
+    ]);
+
     $staff = StaffUser::create([
         'name' => 'Campus Staff',
         'email' => 'staff@example.com',
@@ -97,13 +103,10 @@ test('staff can view the shared settings page and change their password', functi
         ->assertInertia(fn ($page) => $page
             ->component('admin/settings')
             ->where('staffMode', true)
-            ->where('staffName', 'Campus Staff'));
+            ->where('staffName', 'Campus Staff')
+            ->where('passwordChangeRequestStatus', null));
 
-    $this->put(route('staff.settings.password'), [
-        'current_password' => 'old-password',
-        'password' => 'new-strong-password',
-        'password_confirmation' => 'new-strong-password',
-    ])->assertRedirect();
+    $this->post(route('staff.settings.password-request'))->assertRedirect();
 
-    expect(Hash::check('new-strong-password', $staff->fresh()->password))->toBeTrue();
+    expect(Hash::check('old-password', $staff->fresh()->password))->toBeTrue();
 });

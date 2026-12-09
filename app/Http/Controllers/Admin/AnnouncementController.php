@@ -151,7 +151,6 @@ class AnnouncementController extends Controller
             'staffDepartment' => $request->user('staff')->office?->name,
             'canRestrictDepartment' => CollegeDepartment::forOffice($request->user('staff')->office?->name) !== null,
             'initialTab' => $request->query('tab') === 'my-posts' ? 'My Posts' : null,
-            'initialCategoryFilter' => $request->query('category') === 'Event' ? 'Event' : null,
         ]);
     }
 

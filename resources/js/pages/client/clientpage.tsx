@@ -178,9 +178,6 @@ export default function ClientHome({
     const hour = currentTime.getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-    const [activeFilter, setActiveFilter] = useState<
-        'all' | 'Academic' | 'Event' | 'General' | 'Service'
-    >('all');
     const [search, setSearch] = useState('');
 
     const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -260,14 +257,13 @@ export default function ClientHome({
     const filteredAnnouncements = useMemo(() => {
         const query = search.trim().toLowerCase();
         let result = announcements.filter((announcement) => {
-            const matchesCategory = activeFilter === 'all' || announcement.category === activeFilter;
             const matchesSearch = !query || [
                 announcement.title,
                 announcement.content,
                 announcement.posted_by_office,
             ].some((value) => value.toLowerCase().includes(query));
 
-            return matchesCategory && matchesSearch;
+            return matchesSearch;
         });
 
         result = result.sort((a, b) => {
@@ -279,7 +275,7 @@ export default function ClientHome({
         });
 
         return result;
-    }, [activeFilter, announcements, search, sortBy]);
+    }, [announcements, search, sortBy]);
 
     const urgentAnnouncements = useMemo(() => {
         return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level === 'urgent');
@@ -417,21 +413,6 @@ export default function ClientHome({
                                             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-ctu-lightblue focus:ring-2 focus:ring-blue-500/10"
                                         />
                                     </label>
-                                    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-                                        {['all', 'Academic', 'Event', 'General', 'Service'].map((tab) => (
-                                            <button
-                                                key={tab}
-                                                onClick={() => setActiveFilter(tab as typeof activeFilter)}
-                                                className={`rounded-full border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                                                    activeFilter === tab
-                                                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                                }`}
-                                            >
-                                                {tab === 'all' ? 'All' : tab === 'Event' ? 'Events' : tab}
-                                            </button>
-                                        ))}
-                                    </div>
                                     <div className="relative shrink-0 sort-dropdown-container">
                                         <button 
                                             onClick={() => setIsSortOpen(!isSortOpen)}

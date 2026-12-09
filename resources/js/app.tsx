@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -17,12 +17,33 @@ if (typeof window !== 'undefined') {
             window.location.reload();
         }
     };
+    let isPollingForUpdates = false;
+    const pollForUpdates = () => {
+        if (
+            !isProtectedPage()
+            || document.visibilityState !== 'visible'
+            || isPollingForUpdates
+        ) {
+            return;
+        }
+
+        isPollingForUpdates = true;
+        router.reload({
+            showProgress: false,
+            onFinish: () => {
+                isPollingForUpdates = false;
+            },
+        });
+    };
 
     window.addEventListener('pagehide', hideProtectedPage);
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) revalidateProtectedPage();
     });
     window.addEventListener('popstate', revalidateProtectedPage);
+    window.setInterval(pollForUpdates, 10_000);
+    window.addEventListener('focus', pollForUpdates);
+    document.addEventListener('visibilitychange', pollForUpdates);
 }
 
 void createInertiaApp({

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AnnouncementDiscussionController as AdminAnnouncementDiscussionController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffNotificationController;
+use App\Http\Controllers\Admin\StaffPasswordChangeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
@@ -135,9 +136,15 @@ Route::delete('/staff/announcements/{announcement}', [AnnouncementController::cl
 Route::get('/staff/settings', [SettingsController::class, 'staffIndex'])
     ->middleware(['auth:staff', 'private-cache'])
     ->name('staff.settings');
-Route::put('/staff/settings/password', [SettingsController::class, 'updateStaffPassword'])
-    ->middleware(['auth:staff', 'private-cache'])
-    ->name('staff.settings.password');
+Route::post('/staff/settings/password-request', [StaffPasswordChangeController::class, 'requestChange'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:5,1'])
+    ->name('staff.settings.password-request');
+Route::get('/staff/password-change/{token}', [StaffPasswordChangeController::class, 'show'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:10,1'])
+    ->name('staff.password-change.show');
+Route::post('/staff/password-change/{token}', [StaffPasswordChangeController::class, 'update'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:5,1'])
+    ->name('staff.password-change.update');
 Route::get('/staff/notifications', [StaffNotificationController::class, 'index'])
     ->middleware(['auth:staff', 'private-cache'])
     ->name('staff.notifications.index');
@@ -193,6 +200,9 @@ Route::post('/admin/users', [UserController::class, 'storeStudent'])
 Route::get('/admin/staff', [UserController::class, 'staff'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.staff');
+Route::post('/admin/staff/password-requests/{passwordChangeRequest}/approve', [StaffPasswordChangeController::class, 'approve'])
+    ->middleware(['auth:admin', 'private-cache', 'throttle:10,1'])
+    ->name('admin.staff.password-requests.approve');
 Route::get('/admin/settings', [SettingsController::class, 'index'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.settings');

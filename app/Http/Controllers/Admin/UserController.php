@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
 use App\Models\Office;
+use App\Models\StaffPasswordChangeRequest;
 use App\Models\StaffUser;
 use App\Models\User;
 use App\Notifications\StudentIdVerificationApproved;
@@ -187,9 +188,10 @@ class UserController extends Controller
         return back();
     }
 
-    public function staff(): Response
+    public function staff(Request $request): Response
     {
         return Inertia::render('admin/adminstaff', [
+            'activeTab' => $request->query('tab') === 'password-requests' ? 'password-requests' : 'accounts',
             'departments' => CollegeDepartment::allDepartments(),
             'adminUsers' => AdminUser::query()
                 ->orderBy('name')
@@ -204,6 +206,18 @@ class UserController extends Controller
                     'email' => $staff->email,
                     'created_at' => $staff->created_at,
                     'department' => $staff->office?->name,
+                ]),
+            'passwordRequests' => StaffPasswordChangeRequest::query()
+                ->with('staffUser.office')
+                ->where('status', 'pending')
+                ->orderBy('requested_at')
+                ->get()
+                ->map(fn (StaffPasswordChangeRequest $passwordRequest) => [
+                    'id' => $passwordRequest->id,
+                    'staff_name' => $passwordRequest->staffUser->name,
+                    'staff_email' => $passwordRequest->staffUser->email,
+                    'department' => $passwordRequest->staffUser->office?->name,
+                    'requested_at' => $passwordRequest->requested_at?->toIso8601String(),
                 ]),
         ]);
     }

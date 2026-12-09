@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\StaffPasswordChangeRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -19,9 +20,23 @@ class SettingsController extends Controller
 
     public function staffIndex(Request $request): Response
     {
+        $staff = $request->user('staff');
+        $activePasswordChangeRequest = StaffPasswordChangeRequest::query()
+            ->where('staff_user_id', $staff->id)
+            ->where(function ($query): void {
+                $query->where('status', 'pending')
+                    ->orWhere(function ($query): void {
+                        $query->where('status', 'approved')
+                            ->where('token_expires_at', '>', now());
+                    });
+            })
+            ->latest('requested_at')
+            ->first();
+
         return Inertia::render('admin/settings', [
             'staffMode' => true,
-            'staffName' => $request->user('staff')->name,
+            'staffName' => $staff->name,
+            'passwordChangeRequestStatus' => $activePasswordChangeRequest?->status,
         ]);
     }
 
@@ -41,19 +56,4 @@ class SettingsController extends Controller
         return back();
     }
 
-    public function updateStaffPassword(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'current_password' => ['required', 'string', 'current_password:staff'],
-            'password' => ['required', 'string', Password::default(), 'confirmed'],
-        ], [
-            'current_password.current_password' => __('The provided password does not match your current password.'),
-        ]);
-
-        $request->user('staff')->forceFill([
-            'password' => Hash::make($validated['password']),
-        ])->save();
-
-        return back();
-    }
 }

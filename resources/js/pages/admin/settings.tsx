@@ -1,14 +1,23 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 import StaffSidebar from '../staff/StaffSidebar';
 import StaffNotificationDropdown from '../staff/StaffNotificationDropdown';
 
-export default function Settings({ staffMode = false, staffName = '' }: { staffMode?: boolean; staffName?: string }) {
+export default function Settings({
+    staffMode = false,
+    staffName = '',
+    passwordChangeRequestStatus = null,
+}: {
+    staffMode?: boolean;
+    staffName?: string;
+    passwordChangeRequestStatus?: 'pending' | 'approved' | null;
+}) {
     const [isSidebarOpen, setIsSidebarOpen] = useAdminSidebarOpen(!staffMode);
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
     const panelBase = staffMode ? '/staff' : '/admin';
+    const { flash } = usePage<{ flash?: { status?: string } }>().props;
 
     return (
         <>
@@ -104,7 +113,49 @@ export default function Settings({ staffMode = false, staffName = '' }: { staffM
                             </div>
 
                             {/* TAB CONTENT: PASSWORD */}
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-fade-in">
+                            {staffMode ? (
+                                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-fade-in">
+                                    <div className="border-b border-slate-200 px-4 sm:px-6 py-4">
+                                        <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                                            <i className="fa-solid fa-lock text-blue-600"></i> Password Change Request
+                                        </h3>
+                                    </div>
+                                    <div className="space-y-5 p-4 sm:p-6 md:p-8">
+                                        <p className="text-sm text-slate-600">
+                                            Request administrator approval to change your staff account password. Once approved, you will receive a secure link in your notifications.
+                                        </p>
+                                        {flash?.status && (
+                                            <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">
+                                                {flash.status}
+                                            </p>
+                                        )}
+                                        {passwordChangeRequestStatus === 'pending' && (
+                                            <p className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+                                                Your request is awaiting administrator approval.
+                                            </p>
+                                        )}
+                                        {passwordChangeRequestStatus === 'approved' && (
+                                            <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                                                Your request was approved. Open the password-change notification to set your new password.
+                                            </p>
+                                        )}
+                                        <Form method="post" action="/staff/settings/password-request">
+                                            {({ processing }) => (
+                                                <div className="flex justify-end border-t border-slate-100 pt-4">
+                                                    <button
+                                                        type="submit"
+                                                        disabled={processing || passwordChangeRequestStatus !== null}
+                                                        className="w-full rounded-xl bg-ctu-dark px-8 py-3.5 text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:w-auto"
+                                                    >
+                                                        {processing ? 'Sending request...' : 'Request password change'}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </Form>
+                                    </div>
+                                </section>
+                            ) : (
+                                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-fade-in">
                                     <div className="border-b border-slate-200 px-4 sm:px-6 py-4">
                                         <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
                                             <i className="fa-solid fa-lock text-blue-600"></i> Change Password
@@ -151,6 +202,7 @@ export default function Settings({ staffMode = false, staffName = '' }: { staffM
                                         )}
                                     </Form>
                                 </section>
+                            )}
 
                         </div>
                     </main>

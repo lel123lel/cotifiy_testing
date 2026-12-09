@@ -698,8 +698,7 @@ test('staff can mark their own discussion notifications read', function () {
         'tab' => 'my-posts',
         'category' => 'Event',
     ]))->assertInertia(fn ($page) => $page
-        ->where('initialTab', 'My Posts')
-        ->where('initialCategoryFilter', 'Event'));
+        ->where('initialTab', 'My Posts'));
 
     $this->get(route('staff.notifications.index'))
         ->assertInertia(fn ($page) => $page

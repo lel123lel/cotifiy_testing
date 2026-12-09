@@ -11,13 +11,34 @@ type User = {
     department?: string | null;
 };
 
+type PasswordRequest = {
+    id: number;
+    staff_name: string;
+    staff_email: string;
+    department: string | null;
+    requested_at: string | null;
+};
+
 const formatDate = (date: string | null) => date
     ? new Date(date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
     : '—';
 
-export default function AdminStaff({ adminUsers = [], staffUsers = [], departments }: { adminUsers: User[]; staffUsers: User[]; departments: string[] }) {
+export default function AdminStaff({
+    adminUsers = [],
+    staffUsers = [],
+    departments,
+    passwordRequests = [],
+    activeTab: initialTab = 'accounts',
+}: {
+    adminUsers: User[];
+    staffUsers: User[];
+    departments: string[];
+    passwordRequests?: PasswordRequest[];
+    activeTab?: 'accounts' | 'password-requests';
+}) {
     const [adminSearch, setAdminSearch] = useState('');
     const [staffSearch, setStaffSearch] = useState('');
+    const [activeTab, setActiveTab] = useState(initialTab);
     const [isAddAdminOpen, setIsAddAdminOpen] = useState(false);
     const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
 
@@ -124,6 +145,32 @@ export default function AdminStaff({ adminUsers = [], staffUsers = [], departmen
                                 <p className="text-sm font-medium text-slate-500 mt-1">Manage access for university staff and administrators.</p>
                             </div>
 
+                            <div className="flex gap-2 border-b border-slate-200" role="tablist" aria-label="Staff account management">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'accounts'}
+                                    onClick={() => setActiveTab('accounts')}
+                                    className={`border-b-2 px-4 py-3 text-sm font-bold transition-colors ${activeTab === 'accounts' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                                >
+                                    Accounts
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'password-requests'}
+                                    onClick={() => setActiveTab('password-requests')}
+                                    className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition-colors ${activeTab === 'password-requests' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                                >
+                                    Password Requests
+                                    {passwordRequests.length > 0 && (
+                                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800">{passwordRequests.length}</span>
+                                    )}
+                                </button>
+                            </div>
+
+                            {activeTab === 'accounts' ? (
+                                <>
                             {/* ADMINISTRATORS TABLE */}
                             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                                 <div className="flex flex-col gap-4 border-b border-slate-200 px-4 sm:px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -263,6 +310,47 @@ export default function AdminStaff({ adminUsers = [], staffUsers = [], departmen
                                     </table>
                                 </div>
                             </section>
+                                </>
+                            ) : (
+                                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                    <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
+                                        <h3 className="font-extrabold text-lg text-slate-900">Pending Password Requests</h3>
+                                        <p className="mt-1 text-sm text-slate-500">Review staff requests. Approval sends a one-time password-change link that expires after one hour.</p>
+                                    </div>
+                                    {passwordRequests.length === 0 ? (
+                                        <p className="px-6 py-12 text-center text-sm font-medium text-slate-500">There are no pending password requests.</p>
+                                    ) : (
+                                        <div className="divide-y divide-slate-100">
+                                            {passwordRequests.map((passwordRequest) => (
+                                                <div key={passwordRequest.id} className="flex flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                                    <div>
+                                                        <p className="font-bold text-slate-900">{passwordRequest.staff_name}</p>
+                                                        <p className="mt-0.5 text-sm text-slate-600">{passwordRequest.staff_email}</p>
+                                                        <p className="mt-1 text-xs font-medium text-slate-500">
+                                                            {passwordRequest.department ?? 'Unassigned'} · Requested {formatDate(passwordRequest.requested_at)}
+                                                        </p>
+                                                    </div>
+                                                    <Form
+                                                        method="post"
+                                                        action={`/admin/staff/password-requests/${passwordRequest.id}/approve`}
+                                                        className="shrink-0"
+                                                    >
+                                                        {({ processing }) => (
+                                                            <button
+                                                                type="submit"
+                                                                disabled={processing}
+                                                                className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                                            >
+                                                                {processing ? 'Approving...' : 'Approve request'}
+                                                            </button>
+                                                        )}
+                                                    </Form>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
+                            )}
                         </div>
                     </main>
                 </div>

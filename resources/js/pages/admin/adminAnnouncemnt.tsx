@@ -47,14 +47,6 @@ const announcementDirectionOptions: { value: AnnouncementSortDirection; label: s
     { value: 'desc', label: 'Desc', icon: 'fa-arrow-down' },
 ];
 
-const announcementCategoryOptions = [
-    { value: 'All', label: 'All categories' },
-    { value: 'Academic', label: 'Academic' },
-    { value: 'General', label: 'General' },
-    { value: 'Event', label: 'Event' },
-    { value: 'Service', label: 'Service' },
-];
-
 export type AdminAnnouncementsProps = {
     announcements: Announcement[];
     discussions: Discussion[];
@@ -63,7 +55,6 @@ export type AdminAnnouncementsProps = {
     openAnnouncementId?: number | null;
     openAnnouncementSection?: 'comments' | null;
     initialTab?: 'My Posts' | null;
-    initialCategoryFilter?: 'Event' | null;
 };
 
 export default function AdminAnnouncements({
@@ -74,7 +65,6 @@ export default function AdminAnnouncements({
     openAnnouncementId = null,
     openAnnouncementSection = null,
     initialTab = null,
-    initialCategoryFilter = null,
 }: AdminAnnouncementsProps) {
     const [isEditorOpen, setIsEditorOpen] = useState(false);
     const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
@@ -104,7 +94,6 @@ export default function AdminAnnouncements({
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<AnnouncementTab>(initialTab ?? 'My Posts');
     const [searchTerm, setSearchTerm] = useState('');
-    const [categoryFilter, setCategoryFilter] = useState(initialCategoryFilter ?? 'All');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -230,9 +219,8 @@ export default function AdminAnnouncements({
                                 ? ann.status !== 'Draft' && ann.status !== 'Archived'
                                 : ann.status === activeTab;
             const matchesSearch = ann.title.toLowerCase().includes(searchTerm.toLowerCase());
-            const matchesCategory = categoryFilter === 'All' || ann.category === categoryFilter;
             const matchesDateRange = (!dateFrom || ann.date >= dateFrom) && (!dateTo || ann.date <= dateTo);
-            return matchesTab && matchesSearch && matchesCategory && matchesDateRange;
+            return matchesTab && matchesSearch && matchesDateRange;
         })
         .sort((first, second) => {
             if (sortBy === 'latest') {
@@ -492,9 +480,9 @@ export default function AdminAnnouncements({
                                     >
                                         <i className="fa-solid fa-filter text-slate-500" aria-hidden="true"></i>
                                         <span>Filter</span>
-                                        {(categoryFilter !== 'All' || dateFrom || dateTo || sortBy !== 'latest' || sortDirection !== 'desc') && (
+                                        {(dateFrom || dateTo || sortBy !== 'latest' || sortDirection !== 'desc') && (
                                             <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
-                                                {(categoryFilter !== 'All' ? 1 : 0) + (dateFrom || dateTo ? 1 : 0) + (sortBy !== 'latest' ? 1 : 0) + (sortDirection !== 'desc' ? 1 : 0)}
+                                                {(dateFrom || dateTo ? 1 : 0) + (sortBy !== 'latest' ? 1 : 0) + (sortDirection !== 'desc' ? 1 : 0)}
                                             </span>
                                         )}
                                         <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${isFilterOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -504,9 +492,9 @@ export default function AdminAnnouncements({
                                             id="admin-announcement-filter-menu"
                                             role="region"
                                             aria-label="Announcement filters"
-                                            className="absolute left-0 top-full z-40 mt-2 max-h-[70vh] w-full min-w-[16rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-xl sm:w-[36rem]"
+                                            className="absolute left-0 top-full z-40 mt-2 max-h-[70vh] w-full min-w-[16rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-xl sm:w-72"
                                         >
-                                            <div className="grid gap-4 sm:grid-cols-2">
+                                            <div className="grid gap-4">
                                                 <div className="min-w-0">
                                                     <div role="group" aria-label="Sort direction" className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
                                                         {announcementDirectionOptions.map((option) => (
@@ -587,23 +575,6 @@ export default function AdminAnnouncements({
                                                                 />
                                                             </div>
                                                         )}
-                                                    </div>
-                                                </div>
-                                                <div className="border-t border-slate-100 pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-                                                    <div role="group" aria-labelledby="admin-announcement-category-label">
-                                                        <h3 id="admin-announcement-category-label" className="mb-2 px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Category</h3>
-                                                        {announcementCategoryOptions.map((option) => (
-                                                            <button
-                                                                key={option.value}
-                                                                type="button"
-                                                                aria-pressed={categoryFilter === option.value}
-                                                                onClick={() => setCategoryFilter(option.value)}
-                                                                className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm transition-colors ${categoryFilter === option.value ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}
-                                                            >
-                                                                {option.label}
-                                                                {categoryFilter === option.value && <i className="fa-solid fa-check text-xs text-blue-600" aria-hidden="true"></i>}
-                                                            </button>
-                                                        ))}
                                                     </div>
                                                 </div>
                                             </div>
@@ -980,7 +951,6 @@ export default function AdminAnnouncements({
                                                     <option value="Academic">Academic</option>
                                                     <option value="General">General</option>
                                                     <option value="Event">Event</option>
-                                                    <option value="Service">Service</option>
                                                 </select>
                                                 {errors.category && <p className="mb-3 text-xs font-bold text-red-600">{errors.category}</p>}
 

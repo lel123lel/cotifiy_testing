@@ -21,23 +21,6 @@ interface ClientSavedProps {
     user?: { name: string };
 }
 
-// ============ TAB CONFIG ============
-type TabKey = 'All' | 'Event' | 'Academic' | 'Service' | 'General';
-
-interface TabDef {
-    key: TabKey;
-    label: string;
-    icon: string;
-}
-
-const TABS: TabDef[] = [
-    { key: 'All',      label: 'All',      icon: 'fa-solid fa-layer-group' },
-    { key: 'Event',    label: 'Events',   icon: 'fa-regular fa-calendar' },
-    { key: 'Academic', label: 'Academic', icon: 'fa-solid fa-graduation-cap' },
-    { key: 'Service',  label: 'Services', icon: 'fa-solid fa-hand-holding-heart' },
-    { key: 'General',  label: 'General',  icon: 'fa-regular fa-newspaper' },
-];
-
 // ============ URGENCY HEATMAP LOGIC ============
 type UrgencyLevel = 'urgent' | 'soon' | 'info' | 'good_news' | 'pinned' | 'default';
 
@@ -141,25 +124,13 @@ function getUrgencyTheme(item: SavedItem): UrgencyTheme {
 export default function ClientSaved({
     savedItems = [],
 }: ClientSavedProps) {
-    const [activeTab, setActiveTab] = useState<TabKey>('All');
     const [items, setItems] = useState<SavedItem[]>(savedItems);
 
     // ============ REMOVE PERMISSION STATE ============
     const [pendingRemove, setPendingRemove] = useState<SavedItem | null>(null);
     const [isRemoving, setIsRemoving] = useState(false);
 
-    const filteredItems = items.filter(
-        (item) => activeTab === 'All' || item.category === activeTab
-    );
-
-    // Counts per tab
-    const counts = {
-        All: items.length,
-        Event: items.filter((i) => i.category === 'Event').length,
-        Academic: items.filter((i) => i.category === 'Academic').length,
-        Service: items.filter((i) => i.category === 'Service').length,
-        General: items.filter((i) => i.category === 'General').length,
-    };
+    const filteredItems = items;
 
     // Step 1: Ask for permission
     const requestRemove = (e: React.MouseEvent, item: SavedItem) => {
@@ -210,9 +181,6 @@ export default function ClientSaved({
                 .animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .animate-pulse-urgent { animation: pulse-urgent 2.5s ease-in-out infinite; }
 
-                /* Hide scrollbar for the tab strip but keep it scrollable on mobile */
-                .tabs-scroll::-webkit-scrollbar { display: none; }
-                .tabs-scroll { -ms-overflow-style: none; scrollbar-width: none; }
             `}</style>
 
             <div className="font-sans text-slate-800 bg-slate-50 antialiased h-screen flex overflow-hidden relative">
@@ -236,44 +204,12 @@ export default function ClientSaved({
                     <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
                         <div className="max-w-4xl mx-auto animate-slide-up">
                             
-                            {/* PAGE HEADER & TABS */}
-                            <div className="mb-8 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                            {/* PAGE HEADER */}
+                            <div className="mb-8">
                                 <div>
                                     <p className="mt-2 text-base text-slate-500">
                                         {items.length} {items.length === 1 ? 'item' : 'items'} kept for later.
                                     </p>
-                                </div>
-                                
-                                {/* TAB STRIP */}
-                                <div className="tabs-scroll -mx-1 flex w-full gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1 shadow-sm sm:w-fit sm:mx-0">
-                                    {TABS.map((tab) => {
-                                        const isActive = activeTab === tab.key;
-                                        const count = counts[tab.key];
-                                        return (
-                                            <button
-                                                key={tab.key}
-                                                onClick={() => setActiveTab(tab.key)}
-                                                aria-pressed={isActive}
-                                                className={`flex shrink-0 items-center gap-2 rounded-md px-4 py-1.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                                                    isActive
-                                                        ? 'bg-slate-100 text-slate-900'
-                                                        : 'text-slate-500 hover:text-slate-700'
-                                                }`}
-                                            >
-                                                <i className={`${tab.icon} text-xs opacity-70`} aria-hidden="true"></i>
-                                                <span>{tab.label}</span>
-                                                <span
-                                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
-                                                        isActive
-                                                            ? 'bg-white text-slate-700'
-                                                            : 'bg-slate-100 text-slate-500'
-                                                    }`}
-                                                >
-                                                    {count}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
                                 </div>
                             </div>
 
@@ -284,22 +220,11 @@ export default function ClientSaved({
                                         <i className="fa-regular fa-bookmark text-2xl text-slate-300" aria-hidden="true"></i>
                                     </div>
                                     <h3 className="text-lg font-bold text-slate-800">
-                                        {activeTab === 'All'
-                                            ? 'Nothing else saved'
-                                            : `No ${activeTab === 'Event' ? 'events' : activeTab.toLowerCase() + ' items'} saved`}
+                                        Nothing else saved
                                     </h3>
                                     <p className="mt-2 text-center text-base text-slate-500">
                                         Tap <i className="fa-regular fa-bookmark mx-1 inline-block align-middle text-slate-400" aria-hidden="true"></i> on any announcement to keep it here.
                                     </p>
-                                    {activeTab !== 'All' && (
-                                        <button
-                                            onClick={() => setActiveTab('All')}
-                                            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-200"
-                                        >
-                                            <i className="fa-solid fa-arrow-left text-xs"></i>
-                                            Show all saved items
-                                        </button>
-                                    )}
                                 </div>
                             ) : (
                                 <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm animate-fade-in">
