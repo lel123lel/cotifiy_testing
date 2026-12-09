@@ -105,7 +105,7 @@ export default function ClientProfile({ user }: ClientProfileProps) {
 
             <div className="font-sans text-slate-800 bg-slate-50 antialiased h-screen flex overflow-hidden relative">
                 
-                <ClientNavbar activePage="settings" />
+                <ClientNavbar activePage="profile" />
 
                 {/* MAIN CONTENT */}
                 <div className="flex-1 flex flex-col bg-transparent overflow-hidden relative w-full z-10">

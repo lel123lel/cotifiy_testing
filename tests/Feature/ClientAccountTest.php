@@ -28,10 +28,7 @@ test('a client can open their account pages with their real account name', funct
             ->where('user.name', 'Real Account Name'));
 
     $this->get(route('client.settings'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('client/clientsetting')
-            ->where('user.name', 'Real Account Name'));
+        ->assertRedirect(route('client.profile'));
 
     $this->get(route('client.notifications'))
         ->assertOk()
@@ -52,21 +49,23 @@ test('the client profile displays the student ID stored on their account', funct
             ->where('user.student_id', '2026123'));
 
     $this->get(route('client.settings'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('user.student_id', '2026123'));
+        ->assertRedirect(route('client.profile'));
 });
 
 test('the client sidebar receives the signed-in student profile photo url', function () {
     $user = User::factory()->create([
         'profile_photo_path' => 'profile-photos/student.jpg',
+        'studentId' => '2026123',
+        'course' => 'BSIT',
     ]);
 
     $this->actingAs($user)
         ->get(route('client.clientpage'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('auth.user.profile_photo_url', '/storage/profile-photos/student.jpg'));
+            ->where('auth.user.profile_photo_url', '/storage/profile-photos/student.jpg')
+            ->where('auth.user.student_id', '2026123')
+            ->where('auth.user.department', 'College of Technology'));
 });
 
 test('a client can update their profile details', function () {

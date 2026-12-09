@@ -126,17 +126,9 @@ class ClientAccountController extends Controller
         return back()->with('status', __('A password reset link has been sent to your email address.'));
     }
 
-    public function settings(Request $request): Response
+    public function settings(): RedirectResponse
     {
-        $user = $request->user();
-
-        return Inertia::render('client/clientsetting', [
-            'user' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'student_id' => $user->studentId,
-            ],
-        ]);
+        return to_route('client.profile');
     }
 
     public function notifications(Request $request): Response

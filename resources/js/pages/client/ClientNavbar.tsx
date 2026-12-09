@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ClientChatbot from './ClientChatbot';
 
-type ClientNavPage = 'home' | 'events' | 'saved' | 'settings';
+type ClientNavPage = 'home' | 'events' | 'saved' | 'profile';
 
 let isClientSidebarHovered = false;
 let isClientSidebarNavigationPending = false;
@@ -19,10 +19,18 @@ interface ClientNavbarProps {
 
 export default function ClientNavbar({ activePage, announcementTitle }: ClientNavbarProps) {
     const { auth } = usePage<{
-        auth?: { user?: { name?: string; course?: string | null; profile_photo_url?: string | null } };
+        auth?: {
+            user?: {
+                name?: string;
+                profile_photo_url?: string | null;
+                student_id?: string | null;
+                department?: string | null;
+            };
+        };
     }>().props;
     const userName = auth?.user?.name || 'Student';
-    const userCourse = auth?.user?.course || 'Student';
+    const department = auth?.user?.department || 'Department not set';
+    const studentId = auth?.user?.student_id || 'Not provided';
     
     const [isOpen, setIsOpen] = useState(false);
     const [isHoveredExpanded, setIsHoveredExpanded] = useState(isClientSidebarHovered);
@@ -189,40 +197,32 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
                         onFinish={() => {
                             isClientSidebarNavigationPending = false;
                         }}
-                        aria-current={activePage === 'settings' ? 'page' : undefined}
-                        className={`group relative mb-1 flex items-center gap-4 rounded-xl px-3 py-3.5 text-left text-[15px] font-bold transition-colors ${
-                            activePage === 'settings'
-                                ? 'bg-ctu-lightblue text-white shadow-md'
-                                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                        aria-current={activePage === 'profile' ? 'page' : undefined}
+                        aria-label={`Open profile for ${userName}; department ${department}; student ID ${studentId}`}
+                        className={`mb-1 flex items-center gap-4 rounded-xl border px-2 py-3 transition-colors ${
+                            activePage === 'profile'
+                                ? 'border-slate-700 bg-slate-800'
+                                : 'border-transparent hover:bg-slate-800'
                         }`}
-                        title={!isExpanded ? 'Settings' : undefined}
+                        title={!isExpanded ? `${department} · ID: ${studentId}` : undefined}
                     >
-                        <i
-                            className="fa-solid fa-gear absolute left-[18px] w-5 shrink-0 text-center text-lg opacity-100"
-                            aria-hidden="true"
-                        />
-                        <span className={`ml-[42px] overflow-hidden whitespace-nowrap transition-[width,opacity] duration-300 opacity-100 ${isExpanded ? 'md:w-auto md:opacity-100' : 'md:w-0 md:opacity-0'}`}>
-                            Settings
-                        </span>
-                    </Link>
-
-                    <div className="mb-1 flex items-center gap-4 rounded-xl border border-transparent px-2 py-3">
                         {auth?.user?.profile_photo_url ? (
                             <img
                                 src={auth.user.profile_photo_url}
                                 alt=""
-                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-transparent"
+                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-slate-700"
                             />
                         ) : (
-                            <div className="bg-ctu-lightblue flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-transparent">
+                            <div className="bg-ctu-lightblue flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-slate-700">
                                 {userName.charAt(0).toUpperCase()}
                             </div>
                         )}
                         <div className={`whitespace-nowrap transition-[width,opacity] duration-300 overflow-hidden opacity-100 ${isExpanded ? 'md:w-auto md:opacity-100' : 'md:w-0 md:opacity-0'}`}>
                             <p className="max-w-[120px] truncate text-[15px] font-extrabold text-white">{userName.split(' ')[0]}</p>
-                            <p className="max-w-[120px] truncate text-xs font-semibold text-slate-400">{userCourse}</p>
+                            <p className="max-w-[145px] truncate text-[11px] font-semibold text-slate-400" title={department}>{department}</p>
+                            <p className="max-w-[145px] truncate text-[11px] font-semibold text-slate-400" title={`Student ID: ${studentId}`}>ID: {studentId}</p>
                         </div>
-                    </div>
+                    </Link>
 
                     <button
                         type="button"

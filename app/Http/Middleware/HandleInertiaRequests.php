@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\CollegeDepartment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
@@ -40,8 +41,12 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $authUser = $user?->toArray();
 
-        if ($user instanceof User && $user->profile_photo_path !== null) {
-            $authUser['profile_photo_url'] = Storage::disk('public')->url($user->profile_photo_path);
+        if ($user instanceof User) {
+            $authUser['profile_photo_url'] = $user->profile_photo_path !== null
+                ? Storage::disk('public')->url($user->profile_photo_path)
+                : null;
+            $authUser['student_id'] = $user->studentId;
+            $authUser['department'] = CollegeDepartment::forCourse($user->course);
         }
 
         return [

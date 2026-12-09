@@ -113,7 +113,7 @@ export default function StudentIdVerification({ status, rejectionReason }: Props
                                 as="button"
                                 className="text-sm font-bold text-slate-500 transition-colors hover:text-slate-900"
                             >
-                                Log out
+                                {isRejected ? 'Log out' : 'Back to login'}
                             </Link>
                         </div>
                     </div>

@@ -244,7 +244,7 @@ export default function VerifyEmail({
                             {verified ? (
                                 <>
                                     <p className="text-sm font-medium text-slate-300 mb-8 leading-relaxed">
-                                        Your email address has been verified and your account has been created. You can now log in.
+                                        Your email is verified. Your student ID is now waiting for administrator approval. Your account will be available after your ID is approved.
                                     </p>
                                     <Link
                                         href="/auth/login"
@@ -294,7 +294,11 @@ export default function VerifyEmail({
                             )}
 
                             <p className="text-center text-sm text-slate-400 mt-10 font-semibold">
-                                Wrong email? <Link href="/auth/register" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Go back to sign up</Link>
+                                {registration && !verified ? (
+                                    <>Wrong email? <Link href="/auth/register" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Go back to sign up</Link></>
+                                ) : (
+                                    <>Need to sign in? <Link href="/auth/login" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Go back to login</Link></>
+                                )}
                             </p>
                         </div>
                     </div>
