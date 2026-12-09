@@ -20,7 +20,10 @@ export default function Register() {
     // Password state
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [studentIdImages, setStudentIdImages] = useState<File[]>([]);
+    const [studentIdImages, setStudentIdImages] = useState<{
+        front: File | null;
+        back: File | null;
+    }>({ front: null, back: null });
     const [strength, setStrength] = useState(0);
 
     useEffect(() => {
@@ -44,8 +47,11 @@ export default function Register() {
         setStrength(calculateStrength(val));
     };
 
-    const handleStudentIdImagesChange = (e: ChangeEvent<HTMLInputElement>) => {
-        setStudentIdImages(Array.from(e.target.files ?? []));
+    const handleStudentIdImageChange = (side: 'front' | 'back', e: ChangeEvent<HTMLInputElement>) => {
+        setStudentIdImages((current) => ({
+            ...current,
+            [side]: e.target.files?.[0] ?? null,
+        }));
     };
 
     // CHANGED: limit to 7 digits
@@ -66,8 +72,13 @@ export default function Register() {
     // CHANGED: check for 7 digits
     const isStudentIdValid = formData.studentId.length === 7;
     const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email);
-    const isStudentIdImagesValid = studentIdImages.length === 2 && studentIdImages.every((image) =>
+    const isStudentIdImagesValid = studentIdImages.front !== null
+        && studentIdImages.back !== null
+        && [studentIdImages.front, studentIdImages.back].every((image) =>
         ['image/jpeg', 'image/png'].includes(image.type) && image.size <= 5 * 1024 * 1024,
+    );
+    const hasInvalidStudentIdImage = [studentIdImages.front, studentIdImages.back].some((image) =>
+        image !== null && (!['image/jpeg', 'image/png'].includes(image.type) || image.size > 5 * 1024 * 1024),
     );
     
     const isFormValid = 
@@ -350,29 +361,56 @@ export default function Register() {
                                             </div>
                                         </div>
 
-                                        <div>
-                                            <label htmlFor="student_id_images" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-300">Upload Student ID (Front and Back) <span className="text-red-400">*</span></label>
-                                            <input
-                                                id="student_id_images"
-                                                name="student_id_images[]"
-                                                type="file"
-                                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                                multiple
-                                                required
-                                                onChange={handleStudentIdImagesChange}
-                                                className="block w-full rounded-xl border border-slate-600/50 bg-slate-900/60 p-3 text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-blue-500"
-                                            />
-                                            <p className="mt-1.5 text-[10px] font-semibold text-slate-400">Select exactly 2 JPG or PNG images (up to 5 MB each): front first, then back.</p>
-                                            {studentIdImages.length > 0 && (
-                                                <p className="mt-1.5 text-xs font-medium text-slate-300">
-                                                    {studentIdImages.length === 2
-                                                        ? `Front: ${studentIdImages[0].name} · Back: ${studentIdImages[1].name}`
-                                                        : `Selected ${studentIdImages.length}; choose exactly 2 images.`}
+                                        <section aria-labelledby="student-id-photos-heading">
+                                            <h3 id="student-id-photos-heading" className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">
+                                                Student ID photos — both sides required <span className="text-red-400">*</span>
+                                            </h3>
+                                            <p className="mb-3 text-[11px] font-semibold text-slate-400">
+                                                Upload one clear photo of the front and one of the back. Use a separate upload box for each side.
+                                            </p>
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                {(['front', 'back'] as const).map((side) => {
+                                                    const file = studentIdImages[side];
+                                                    const label = side === 'front' ? 'Front of Student ID' : 'Back of Student ID';
+
+                                                    return (
+                                                        <div key={side} className="rounded-xl border border-slate-600/50 bg-slate-900/40 p-3">
+                                                            <label
+                                                                htmlFor={`student_id_${side}`}
+                                                                className="mb-2 block text-xs font-bold text-white"
+                                                            >
+                                                                {label} <span className="text-red-400">*</span>
+                                                            </label>
+                                                            <input
+                                                                id={`student_id_${side}`}
+                                                                name="student_id_images[]"
+                                                                type="file"
+                                                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                                                required
+                                                                onChange={(event) => handleStudentIdImageChange(side, event)}
+                                                                className="block w-full rounded-lg border border-slate-600/50 bg-slate-900/60 p-2 text-xs text-slate-300 file:mr-2 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white hover:file:bg-blue-500"
+                                                            />
+                                                            <p className="mt-2 truncate text-[10px] font-medium text-slate-400">
+                                                                {file ? `Selected: ${file.name}` : `Choose the ${side} side photo`}
+                                                            </p>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                            <p className="mt-2 text-[10px] font-semibold text-slate-400">
+                                                Both photos must be JPG or PNG and no larger than 5 MB each.
+                                            </p>
+                                            {hasInvalidStudentIdImage && (
+                                                <p className="mt-1.5 text-xs font-bold text-red-400">
+                                                    Choose JPG or PNG photos no larger than 5 MB each.
                                                 </p>
                                             )}
-                                            {studentIdImages.some((image) => !['image/jpeg', 'image/png'].includes(image.type) || image.size > 5 * 1024 * 1024) && <p className="mt-1.5 text-xs font-bold text-red-400">Choose JPG or PNG images no larger than 5 MB each.</p>}
-                                            {(errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']) && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']}</p>}
-                                        </div>
+                                            {(errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']) && (
+                                                <p className="mt-1.5 text-xs font-bold text-red-400">
+                                                    {errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']}
+                                                </p>
+                                            )}
+                                        </section>
 
                                         {/* DEPARTMENT SELECTION */}
                                         <div>
