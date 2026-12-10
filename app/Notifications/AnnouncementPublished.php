@@ -3,12 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\Announcement;
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class AnnouncementPublished extends Notification
 {
+    use DeliversInAppNotification;
     use Queueable;
 
     public function __construct(
@@ -20,7 +22,7 @@ class AnnouncementPublished extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**
@@ -41,7 +43,7 @@ class AnnouncementPublished extends Notification
     {
         return (new MailMessage)
             ->subject('New announcement: '.$this->announcement->title)
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting('Hello '.$this->notificationRecipientName($notifiable).',')
             ->line('A new '.$this->announcement->category.' announcement has been posted.')
             ->line($this->announcement->title)
             ->line($this->announcement->body)

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 
 export default function Landing() {
     const [showPassword, setShowPassword] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const { flash } = usePage<{ flash: { status?: string } }>().props;
 
@@ -211,7 +212,12 @@ export default function Landing() {
                                 </div>
                             )}
 
-                            <Form method="post" action="/auth/login" className="space-y-5">
+                            <Form
+                                method="post"
+                                action="/auth/login"
+                                transform={(data) => ({ ...data, remember: rememberMe })}
+                                className="space-y-5"
+                            >
                                 {({ errors, processing }) => (
                                     <>
                                         {/* Email Field */}
@@ -273,6 +279,8 @@ export default function Landing() {
                                                         type="checkbox" 
                                                         name="remember" 
                                                         value="1" 
+                                                        checked={rememberMe}
+                                                        onChange={(event) => setRememberMe(event.target.checked)}
                                                         className="peer w-5 h-5 appearance-none border-2 border-slate-500/70 rounded-md checked:bg-blue-500 checked:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all cursor-pointer bg-slate-900/60"
                                                     />
                                                     <i className="fa-solid fa-check text-white text-xs absolute opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>

@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import PushNotificationSettings from '../../components/PushNotificationSettings';
 
 type StaffNotification = {
     id: string;
@@ -163,6 +164,7 @@ export default function StaffNotificationDropdown() {
                             Clear all
                         </button>
                     </div>
+                    <PushNotificationSettings endpoint="/staff/notifications/push-subscriptions" />
                 </div>
             )}
         </div>

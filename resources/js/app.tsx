@@ -3,6 +3,14 @@ import { createInertiaApp, router } from '@inertiajs/react';
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 if (typeof window !== 'undefined') {
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error: unknown) => {
+                console.error('Failed to register the Cotify service worker.', error);
+            });
+        });
+    }
+
     let isRevalidatingProtectedPage = false;
     const isProtectedPage = () =>
         /^\/(?:admin|client|staff)(?:\/|$)/.test(window.location.pathname);

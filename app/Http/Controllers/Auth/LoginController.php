@@ -14,9 +14,24 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class LoginController extends Controller
 {
+    public function show(Request $request): InertiaResponse|RedirectResponse
+    {
+        $account = $request->user('admin')
+            ?? $request->user('staff')
+            ?? $request->user('web');
+
+        if ($account instanceof AdminUser || $account instanceof StaffUser || $account instanceof User) {
+            return $this->redirectForAccount($account);
+        }
+
+        return Inertia::render('auth/login');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -51,7 +66,7 @@ class LoginController extends Controller
             Auth::guard('admin')->login($admin, $request->boolean('remember'));
             $request->session()->regenerate();
 
-            return redirect()->route('admin');
+            return $this->redirectForAccount($admin);
         }
 
         $staff = StaffUser::query()->where('email', $email)->first();
@@ -67,7 +82,7 @@ class LoginController extends Controller
             Auth::guard('staff')->login($staff, $request->boolean('remember'));
             $request->session()->regenerate();
 
-            return redirect()->route('staff');
+            return $this->redirectForAccount($staff);
         }
 
         $user = User::query()->where('email', $email)->first();
@@ -81,15 +96,7 @@ class LoginController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        if (! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
-        }
-
-        if (in_array($user->student_id_verification_status, ['pending', 'rejected'], true)) {
-            return redirect()->route('client.id-verification.show');
-        }
-
-        return redirect()->route('client.clientpage');
+        return $this->redirectForAccount($user);
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -101,6 +108,27 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return to_route('login');
+    }
+
+    private function redirectForAccount(AdminUser|StaffUser|User $account): RedirectResponse
+    {
+        if ($account instanceof AdminUser) {
+            return to_route('admin');
+        }
+
+        if ($account instanceof StaffUser) {
+            return to_route('staff');
+        }
+
+        if (! $account->hasVerifiedEmail()) {
+            return to_route('verification.notice');
+        }
+
+        if (in_array($account->student_id_verification_status, ['pending', 'rejected'], true)) {
+            return to_route('client.id-verification.show');
+        }
+
+        return to_route('client.clientpage');
     }
 
     private function rejectLogin(string $throttleKey): never

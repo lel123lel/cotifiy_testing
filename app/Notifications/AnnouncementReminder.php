@@ -3,12 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\Announcement;
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class AnnouncementReminder extends Notification
 {
+    use DeliversInAppNotification;
     use Queueable;
 
     public function __construct(
@@ -20,7 +22,7 @@ class AnnouncementReminder extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**
@@ -41,7 +43,7 @@ class AnnouncementReminder extends Notification
     {
         return (new MailMessage)
             ->subject('Reminder: Please review urgent announcement - '.$this->announcement->title)
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting('Hello '.$this->notificationRecipientName($notifiable).',')
             ->line('Our records indicate that you have not yet opened the following urgent announcement.')
             ->line($this->announcement->title)
             ->line($this->announcement->body)

@@ -2,11 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 class StudentIdVerificationNotification extends Notification
 {
+    use DeliversInAppNotification;
     use Queueable;
 
     public function __construct(
@@ -21,7 +23,7 @@ class StudentIdVerificationNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**

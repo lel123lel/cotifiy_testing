@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import PushNotificationSettings from '../../components/PushNotificationSettings';
 
 type RecentNotification = {
     id: string;
@@ -167,6 +168,7 @@ export default function ClientNotificationDropdown({
                             Clear all
                         </button>
                     </div>
+                    <PushNotificationSettings endpoint="/client/notifications/push-subscriptions" />
                 </div>
             )}
         </div>
