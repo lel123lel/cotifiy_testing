@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
-Route::get('/', [ClientPageController::class, 'welcome'])->name('home');
+Route::inertia('/', 'auth/login')->name('home');
 Route::inertia('/announcementpage', 'announcementpage')->name('announcementpage');
 Route::inertia('/auth/login', 'auth/login')->name('login');
 Route::inertia('/auth/register', 'auth/register')->name('register');

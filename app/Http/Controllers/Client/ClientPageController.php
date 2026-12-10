@@ -11,35 +11,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ClientPageController extends Controller
 {
-    public function welcome(): Response
-    {
-        $publicAnnouncements = Announcement::query()
-            ->where('status', 'Published')
-            ->whereNull('target_department')
-            ->select(['id', 'title', 'category', 'date', 'body'])
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->limit(3)
-            ->get()
-            ->map(fn (Announcement $announcement) => [
-                'id' => $announcement->id,
-                'title' => $announcement->title,
-                'category' => $announcement->category,
-                'date' => $announcement->date->toDateString(),
-                'summary' => Str::limit(strip_tags($announcement->body), 180),
-            ]);
-
-        return Inertia::render('welcome', [
-            'publicAnnouncements' => $publicAnnouncements,
-        ]);
-    }
-
     public function __invoke(Request $request): Response
     {
         Announcement::archiveExpiredUrgent();

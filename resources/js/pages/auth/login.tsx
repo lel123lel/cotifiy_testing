@@ -1,7 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 
-export default function Login() {
+export default function Landing() {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const { flash } = usePage<{ flash: { status?: string } }>().props;
@@ -12,7 +12,7 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Login | Cotify" />
+            <Head title="Welcome to Cotify | Your Campus Portal" />
             
             <style>{`
                 @keyframes slowZoom {
@@ -20,7 +20,6 @@ export default function Login() {
                     100% { transform: scale(1.1); }
                 }
                 
-                /* Complex path animations to move shapes around the screen */
                 @keyframes move-around-1 {
                     0% { transform: translate(0, 0) rotate(0deg); }
                     25% { transform: translate(-15vw, 10vh) rotate(15deg); }
@@ -59,7 +58,6 @@ export default function Login() {
                 
                 .shape-spin { animation: spin-slow 40s linear infinite; }
 
-                /* Hexagon and Octagon Clip Paths */
                 .clip-hexagon {
                     clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
                 }
@@ -67,46 +65,35 @@ export default function Login() {
                     clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%);
                 }
 
-                /* Unified Blue Theme Colors for Shapes */
                 .shape-fill-blue { background-color: rgba(37, 99, 235, 0.08); }
                 .shape-border-blue { border-color: rgba(37, 99, 235, 0.25); }
                 .shape-line-blue { background-image: linear-gradient(to bottom, rgba(37, 99, 235, 0.3), transparent); }
                 .shape-line-blue-horizontal { background-image: linear-gradient(to right, transparent, rgba(37, 99, 235, 0.3), transparent); }
             `}</style>
 
-            {/* Main Background - Gray */}
             <div className="font-sans text-slate-800 bg-[#F1F1F1] antialiased min-h-screen flex relative overflow-hidden">
                 
-                {/* ========================================= */}
-                {/* FULL SCREEN GEOMETRIC SHAPES (Unified Blue)*/}
-                {/* ========================================= */}
+                {/* FULL SCREEN GEOMETRIC SHAPES */}
                 <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
                     <div className="absolute top-[10%] left-[10%] w-[30rem] h-[30rem] bg-blue-600/10 rounded-full blur-3xl shape-move-1"></div>
                     <div className="absolute bottom-[10%] right-[10%] w-[35rem] h-[35rem] bg-blue-600/10 rounded-full blur-3xl shape-move-2"></div>
-
                     <div className="absolute top-[15%] right-[15%] w-[25rem] h-[25rem] border-[3px] shape-border-blue rounded-full shape-move-1"></div>
                     <div className="absolute bottom-[20%] left-[10%] w-32 h-32 border-[4px] shape-border-blue rounded-full shape-move-2"></div>
                     <div className="absolute top-[60%] right-[30%] w-20 h-20 border-[2px] shape-border-blue rounded-full shape-move-3"></div>
-
                     <div className="absolute top-[20%] left-[30%] w-40 h-40 shape-fill-blue clip-hexagon shape-move-2"></div>
                     <div className="absolute bottom-[15%] right-[20%] w-56 h-56 border-[4px] shape-border-blue clip-hexagon shape-move-1 bg-transparent">
                         <div className="w-full h-full shape-fill-blue clip-hexagon scale-[0.95]"></div>
                     </div>
-
                     <div className="absolute top-[45%] left-[15%] w-32 h-32 shape-fill-blue clip-octagon shape-move-3"></div>
                     <div className="absolute bottom-[35%] right-[35%] w-48 h-48 border-[4px] shape-border-blue clip-octagon shape-move-1 bg-transparent">
                          <div className="w-full h-full shape-fill-blue clip-octagon scale-[0.95]"></div>
                     </div>
-
                     <div className="absolute top-[70%] right-[10%] w-28 h-28 border-[3px] shape-border-blue rotate-45 shape-move-2"></div>
                     <div className="absolute bottom-[10%] left-[40%] w-16 h-16 shape-fill-blue rotate-12 shape-move-3"></div>
-
                     <div className="absolute top-[10%] right-[40%] w-0 h-0 border-l-[40px] border-l-transparent border-r-[40px] border-r-transparent border-b-[60px] border-b-blue-600/15 shape-move-2"></div>
                     <div className="absolute bottom-[40%] left-[5%] w-0 h-0 border-l-[30px] border-l-transparent border-r-[30px] border-r-transparent border-t-[50px] border-t-blue-600/15 shape-move-1"></div>
-
                     <div className="absolute top-[30%] right-[5%] w-3 h-48 shape-line-blue rounded-full shape-move-1"></div>
                     <div className="absolute bottom-[20%] left-[25%] w-48 h-3 shape-line-blue-horizontal rounded-full shape-move-3"></div>
-                    
                     <div className="absolute top-[5%] right-[5%] w-64 h-64 border-[15px] shape-border-blue rounded-full shape-move-3"></div>
                     <div className="absolute bottom-[5%] right-[30%] w-24 h-24 shape-fill-blue clip-octagon shape-move-1"></div>
                     <div className="absolute top-[55%] left-[30%] w-20 h-20 border-[3px] shape-border-blue rotate-45 shape-move-2"></div>
@@ -114,7 +101,7 @@ export default function Login() {
                     <div className="absolute top-[85%] right-[10%] w-56 h-2 shape-line-blue-horizontal rounded-full shape-move-1"></div>
                 </div>
 
-                {/* LEFT SIDE: Info Panel with Animation */}
+                {/* LEFT SIDE: Landing Page Info Panel */}
                 <div className="hidden lg:flex w-1/2 bg-slate-900 text-white flex-col justify-center px-16 relative overflow-hidden z-10 border-r border-slate-200 shadow-2xl">
                     
                     <div className="absolute inset-0 z-0 overflow-hidden">
@@ -127,66 +114,63 @@ export default function Login() {
                     </div>
 
                     <div 
-                        className={`relative z-10 max-w-md transition-all duration-1000 ease-out ${
+                        className={`relative z-10 max-w-lg transition-all duration-1000 ease-out ${
                             isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'
                         }`}
                     >
+                        {/* Logo Section */}
                         <div className="flex items-center mb-12">
                             <img 
                                 src="/images/3rdLogo.png" 
                                 alt="Cotify Logo" 
-                                className="w-32 h-32 object-contain -ml-6 -mr-4" 
+                                className="w-36 h-36 object-contain -ml-8 -mr-4" 
                             />
                             <div className="-ml-2">
-                                <h1 className="font-extrabold text-4xl leading-tight tracking-tight">Cotify</h1>
-                                {/* Rule: Same subtitle everywhere */}
-                                <p className="text-sm font-semibold text-slate-400 uppercase tracking-widest mt-1">Your Campus Portal</p>
+                                <h1 className="font-black text-5xl leading-tight tracking-tighter text-white">Cotify</h1>
+                                <p className="text-sm font-bold text-blue-400 uppercase tracking-widest mt-1">Your Campus Portal</p>
                             </div>
                         </div>
 
-                        <h2 className="text-4xl font-extrabold mb-4 leading-tight">Welcome Back!</h2>
-                        <p className="text-slate-400 mb-8 leading-relaxed text-lg">
-                            Log in to your account to access announcements, see events, and stay connected with the community.
+                        {/* New Headline */}
+                        <h2 className="text-5xl font-black mb-6 leading-[1.1] tracking-tight text-white">
+                                Stay Connected.<br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+                                Stay Informed.
+                            </span>
+                        </h2>
+                        
+                        <p className="text-slate-300 mb-10 leading-relaxed text-lg font-medium">
+                            Stay updated with real-time announcements, never miss a campus event, and connect with your community all in one place.
                         </p>
 
-                        <ul className="space-y-6 text-base text-slate-300 font-medium">
-                            <li className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                                    <i className="fa-regular fa-bell text-blue-400 text-lg"></i>
+                        <ul className="space-y-6 text-base text-slate-200 font-semibold">
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-regular fa-bell text-blue-400 text-xl"></i>
                                 </div>
-                                View latest announcements
+                                <span>Instant Announcement Alerts</span>
                             </li>
-                            <li className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                                    <i className="fa-regular fa-calendar text-blue-400 text-lg"></i>
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-regular fa-calendar text-blue-400 text-xl"></i>
                                 </div>
-                                See upcoming events
+                                <span>Comprehensive Event Calendars</span>
                             </li>
-                            <li className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                                    <i className="fa-solid fa-chart-pie text-blue-400 text-lg"></i>
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-solid fa-chart-pie text-blue-400 text-xl"></i>
                                 </div>
-                                Access your dashboard
+                                <span>Personalized Student Dashboard</span>
                             </li>
                         </ul>
                     </div>
                 </div>
 
-                {/* RIGHT SIDE: Login Form */}
+                {/* RIGHT SIDE: Login / Access Form */}
                 <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-12 relative z-10 bg-transparent">
                     
-                    {/* Rule: Every icon-only button has an aria-label and visible focus ring */}
-                    <Link 
-                        href="/" 
-                        aria-label="Back to home"
-                        className="absolute top-6 left-6 sm:top-8 sm:left-8 w-11 h-11 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm z-20 group focus:outline-none focus:ring-2 focus:ring-blue-500" 
-                        title="Back to Home"
-                    >
-                        <i className="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"></i>
-                    </Link>
-
                     <div 
-                        className={`w-full max-w-md rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
+                        className={`w-full max-w-[440px] rounded-[2.5rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
                             isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
                         }`}
                     >
@@ -197,10 +181,10 @@ export default function Login() {
                                 alt="Card Background" 
                                 className="w-full h-full object-cover opacity-30"
                             />
-                            <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-sm"></div>
+                            <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-md"></div>
                         </div>
 
-                        <div className="relative z-10 p-8 sm:p-10 border border-white/10 rounded-3xl">
+                        <div className="relative z-10 p-8 sm:p-12 border border-white/10 rounded-[2.5rem]">
                             
                             <div className="flex lg:hidden items-center mb-10">
                                 <img 
@@ -209,13 +193,13 @@ export default function Login() {
                                     className="w-24 h-24 object-contain -ml-4 -mr-3" 
                                 />
                                 <div className="-ml-1">
-                                    <h1 className="font-extrabold text-3xl text-white leading-tight">Cotify</h1>
-                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Your Campus Portal</p>
+                                    <h1 className="font-black text-3xl text-white leading-tight tracking-tight">Cotify</h1>
+                                    <p className="text-[10px] font-bold text-blue-400 uppercase tracking-widest">Your Campus Portal</p>
                                 </div>
                             </div>
 
-                            <h2 className="text-3xl font-extrabold text-white mb-2">Sign In</h2>
-                            <p className="text-sm font-medium text-slate-300 mb-8">Enter your credentials to continue.</p>
+                            <h2 className="text-3xl font-black text-white mb-2 tracking-tight">Portal Access</h2>
+                            <p className="text-sm font-medium text-slate-300 mb-8">Sign in to your account to continue.</p>
 
                             {flash.status === 'Your password has been changed. Please log in again.' && (
                                 <div
@@ -232,7 +216,7 @@ export default function Login() {
                                     <>
                                         {/* Email Field */}
                                         <div>
-                                            <label htmlFor="email" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Email Address</label>
+                                            <label htmlFor="email" className="block text-[11px] font-bold text-slate-300 mb-1.5 uppercase tracking-wider">Email Address</label>
                                             <div className="relative group">
                                                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                                     <i className="fa-regular fa-envelope text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
@@ -243,19 +227,18 @@ export default function Login() {
                                                     name="email" 
                                                     autoComplete="username" 
                                                     required 
-                                                    placeholder="name@example.com" 
+                                                    placeholder="student@example.com" 
                                                     className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium"
                                                 />
                                             </div>
-                                            {/* Rule: Errors say how to fix */}
                                             {errors.email && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.email}</p>}
                                         </div>
 
                                         {/* Password Field */}
                                         <div>
                                             <div className="flex items-center justify-between mb-1.5">
-                                                <label htmlFor="password" className="block text-xs font-bold text-slate-300 uppercase tracking-wide">Password</label>
-                                                <Link href="/forgot-password" className="text-xs text-blue-400 hover:text-blue-300 hover:underline font-bold transition-colors">Forgot password?</Link>
+                                                <label htmlFor="password" className="block text-[11px] font-bold text-slate-300 uppercase tracking-wider">Password</label>
+                                                <Link href="/forgot-password" className="text-[11px] text-blue-400 hover:text-blue-300 hover:underline font-bold transition-colors">Forgot password?</Link>
                                             </div>
                                             <div className="relative group">
                                                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -279,12 +262,11 @@ export default function Login() {
                                                     <i className={`fa-regular ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 hover:text-blue-400 transition-colors`}></i>
                                                 </button>
                                             </div>
-                                            {/* Rule: Errors say how to fix */}
                                             {errors.password && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.password}</p>}
                                         </div>
 
                                         {/* Options */}
-                                        <div className="flex items-center justify-between text-sm pt-2">
+                                        <div className="flex items-center justify-between text-sm pt-1">
                                             <label className="flex items-center gap-2.5 cursor-pointer group">
                                                 <div className="relative flex items-center justify-center">
                                                     <input 
@@ -295,28 +277,28 @@ export default function Login() {
                                                     />
                                                     <i className="fa-solid fa-check text-white text-xs absolute opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
                                                 </div>
-                                                <span className="text-slate-300 group-hover:text-white transition-colors font-semibold">Remember me</span>
+                                                <span className="text-slate-300 group-hover:text-white transition-colors text-xs font-bold">Remember me</span>
                                             </label>
                                         </div>
 
-                                        {/* Rule: Primary Button (Solid Blue) */}
+                                        {/* Primary Button */}
                                         <button 
                                             type="submit" 
                                             disabled={processing} 
-                                            className="w-full block text-center bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)] mt-4"
+                                            className="w-full block text-center bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white font-black text-base py-4 rounded-xl transition-all duration-300 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)] mt-4"
                                         >
                                             {processing ? (
                                                 <span className="flex items-center justify-center gap-2">
                                                     <i className="fa-solid fa-spinner fa-spin"></i> Authenticating...
                                                 </span>
-                                            ) : 'Sign In'}
+                                            ) : 'Log In to Portal'}
                                         </button>
                                     </>
                                 )}
                             </Form>
 
-                            <p className="text-center text-sm text-slate-300 mt-10 font-semibold">
-                                Don't have an account? <Link href="/auth/register" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Create one now</Link>
+                            <p className="text-center text-xs font-bold text-slate-400 mt-10">
+                                Don't have an account? <Link href="/auth/register" className="text-blue-400 hover:text-blue-300 hover:underline ml-1 transition-colors">Create one now</Link>
                             </p>
                         </div>
                     </div>

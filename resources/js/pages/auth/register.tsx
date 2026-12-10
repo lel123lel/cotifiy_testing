@@ -54,7 +54,6 @@ export default function Register() {
         }));
     };
 
-    // CHANGED: limit to 7 digits
     const handleStudentIdChange = (e: ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value.replace(/\D/g, '').slice(0, 7);
         setFormData(prev => ({ ...prev, studentId: val }));
@@ -69,7 +68,6 @@ export default function Register() {
     // Validation Logic
     const passwordsMatch = password === confirmPassword;
     const isPasswordValid = password.length >= 8 && strength >= 3; 
-    // CHANGED: check for 7 digits
     const isStudentIdValid = formData.studentId.length === 7;
     const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email);
     const isStudentIdImagesValid = studentIdImages.front !== null
@@ -216,7 +214,7 @@ export default function Register() {
                     <div className="absolute top-[85%] right-[10%] w-56 h-2 bg-gradient-to-r from-transparent via-blue-600/25 to-transparent rounded-full shape-move-1"></div>
                 </div>
 
-                {/* LEFT SIDE: Info Panel */}
+                {/* LEFT SIDE: Info Panel (Redesigned) */}
                 <div className="hidden lg:flex w-1/2 bg-slate-900 text-white flex-col justify-center px-16 relative overflow-hidden z-10 border-r border-slate-200 shadow-2xl">
                     <div className="absolute inset-0 z-0 overflow-hidden">
                         <img 
@@ -228,7 +226,7 @@ export default function Register() {
                     </div>
                     
                     <div 
-                        className={`relative z-10 max-w-md transition-all duration-1000 ease-out ${
+                        className={`relative z-10 max-w-lg transition-all duration-1000 ease-out ${
                             isLoaded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'
                         }`}
                     >
@@ -236,38 +234,50 @@ export default function Register() {
                             <img 
                                 src="/images/3rdLogo.png" 
                                 alt="Cotify Logo" 
-                                className="w-32 h-32 object-contain -ml-6 -mr-4" 
+                                className="w-36 h-36 object-contain -ml-8 -mr-4" 
                             />
                             <div className="-ml-2">
-                                <h1 className="font-extrabold text-4xl leading-tight tracking-tight">Cotify</h1>
-                                <p className="text-sm font-semibold text-slate-400 uppercase tracking-widest mt-1">Your Campus Portal</p>
+                                <h1 className="font-black text-5xl leading-tight tracking-tighter text-white">Cotify</h1>
+                                <p className="text-sm font-bold text-blue-400 uppercase tracking-widest mt-1">Your Campus Portal</p>
                             </div>
                         </div>
 
-                        <h2 className="text-4xl font-extrabold mb-4 leading-tight">Join the Community!</h2>
-                        <p className="text-slate-400 mb-8 leading-relaxed text-lg">
-                            Create an account to stay updated with announcements, events, and important campus information.
+                        <h2 className="text-5xl font-black mb-6 leading-[1.1] tracking-tight text-white">
+                            Join the <br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+                                community today.
+                            </span>
+                        </h2>
+                        
+                        <p className="text-slate-300 mb-10 leading-relaxed text-lg font-medium">
+                            Create your student account to unlock a seamless campus experience. Get verified, stay informed, and never miss a beat.
                         </p>
 
-                        <ul className="space-y-6 text-base text-slate-300 font-medium">
-                            <li className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                                    <i className="fa-solid fa-check text-blue-400 text-lg"></i>
+                        <ul className="space-y-6 text-base text-slate-200 font-semibold">
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-solid fa-bolt text-blue-400 text-xl"></i>
                                 </div>
-                                Access all announcements
+                                <span>Real-time Campus Updates</span>
                             </li>
-                            <li className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                                    <i className="fa-solid fa-check text-blue-400 text-lg"></i>
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-solid fa-users text-blue-400 text-xl"></i>
                                 </div>
-                                Connect with the campus
+                                <span>Connect with Peers & Faculty</span>
+                            </li>
+                            <li className="flex items-center gap-5 group">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:scale-105 transition-all">
+                                    <i className="fa-solid fa-shield-halved text-blue-400 text-xl"></i>
+                                </div>
+                                <span>Secure & Verified Student Access</span>
                             </li>
                         </ul>
                     </div>
                 </div>
 
-                {/* RIGHT SIDE: Register Form */}
-                <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-12 relative z-10">
+                {/* RIGHT SIDE: Register Form (Scrollable) */}
+                <div className="w-full lg:w-1/2 flex flex-col relative z-10 max-h-screen overflow-y-auto no-scrollbar">
                     
                     <Link 
                         href="/" 
@@ -278,360 +288,363 @@ export default function Register() {
                         <i className="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"></i>
                     </Link>
 
-                    <div 
-                        className={`w-full max-w-lg rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
-                            isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
-                        }`}
-                    >
-                        <div className="absolute inset-0 z-0">
-                            <img 
-                                src="/images/download.jpg" 
-                                alt="Card Background" 
-                                className="w-full h-full object-cover opacity-30"
-                            />
-                            <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-sm"></div>
-                        </div>
-
-                        <div className="relative z-10 p-8 sm:p-10 border border-white/10 rounded-3xl">
-                            
-                            <div className="flex lg:hidden items-center mb-10">
+                    {/* Added py-12 sm:py-16 to create space at the top and bottom for scrolling */}
+                    <div className="flex-1 flex items-center justify-center p-4 sm:p-12 py-12 sm:py-16">
+                        <div 
+                            className={`w-full max-w-lg rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
+                                isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
+                            }`}
+                        >
+                            <div className="absolute inset-0 z-0">
                                 <img 
-                                    src="/images/3rdLogo.png" 
-                                    alt="Cotify Logo" 
-                                    className="w-24 h-24 object-contain -ml-4 -mr-3" 
+                                    src="/images/download.jpg" 
+                                    alt="Card Background" 
+                                    className="w-full h-full object-cover opacity-30"
                                 />
-                                <div className="-ml-1">
-                                    <h1 className="font-extrabold text-3xl text-white leading-tight">Cotify</h1>
-                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Your Campus Portal</p>
-                                </div>
+                                <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-sm"></div>
                             </div>
 
-                            <h2 className="text-3xl font-extrabold text-white mb-2">Create an Account</h2>
-                            <p className="text-sm font-medium text-slate-300 mb-8">Fill in the details below to get started.</p>
+                            <div className="relative z-10 p-8 sm:p-10 border border-white/10 rounded-3xl">
+                                
+                                <div className="flex lg:hidden items-center mb-10">
+                                    <img 
+                                        src="/images/3rdLogo.png" 
+                                        alt="Cotify Logo" 
+                                        className="w-24 h-24 object-contain -ml-4 -mr-3" 
+                                    />
+                                    <div className="-ml-1">
+                                        <h1 className="font-extrabold text-3xl text-white leading-tight">Cotify</h1>
+                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Your Campus Portal</p>
+                                    </div>
+                                </div>
 
-                            <Form method="POST" action="/register" className="space-y-5">
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                            <div>
-                                                <label htmlFor="name" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Full Name</label>
-                                                <div className="relative group">
-                                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                        <i className="fa-regular fa-user text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
-                                                    </div>
-                                                    <input 
-                                                        id="name" type="text" name="name" placeholder="Juan Dela Cruz" 
-                                                        value={formData.name}
-                                                        onChange={handleInputChange}
-                                                        className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium"
-                                                        required
-                                                    />
-                                                </div>
-                                                {errors.name && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.name}</p>}
-                                            </div>
+                                <h2 className="text-3xl font-extrabold text-white mb-2">Create an Account</h2>
+                                <p className="text-sm font-medium text-slate-300 mb-8">Fill in the details below to get started.</p>
 
-                                            <div>
-                                                <label htmlFor="studentId" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Student ID</label>
-                                                <div className="relative group">
-                                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                        <i className="fa-regular fa-id-card text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
-                                                    </div>
-                                                    <input 
-                                                        id="studentId" 
-                                                        type="text" 
-                                                        name="studentId" 
-                                                        placeholder="3230404" // CHANGED: placeholder example
-                                                        value={formData.studentId}
-                                                        onChange={handleStudentIdChange}
-                                                        inputMode="numeric"
-                                                        maxLength={7} // CHANGED: max length
-                                                        className={`w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
-                                                            formData.studentId.length > 0 && !isStudentIdValid ? 'border-red-500/50' : 'border-slate-600/50'
-                                                        }`}
-                                                        required
-                                                    />
-                                                </div>
-                                                {errors.studentId ? (
-                                                    <p className="mt-1.5 text-xs font-bold text-red-400">{errors.studentId}</p>
-                                                ) : formData.studentId.length > 0 && !isStudentIdValid ? (
-                                                    <p className="mt-1.5 text-xs font-bold text-red-400">Must be exactly 7 digits</p>
-                                                ) : (
-                                                    <p className="mt-1.5 text-[10px] font-semibold text-slate-400">Student ID (e.g., 3230404)</p>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <section aria-labelledby="student-id-photos-heading">
-                                            <h3 id="student-id-photos-heading" className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">
-                                                Student ID photos — both sides required <span className="text-red-400">*</span>
-                                            </h3>
-                                            <p className="mb-3 text-[11px] font-semibold text-slate-400">
-                                                Upload one clear photo of the front and one of the back. Use a separate upload box for each side.
-                                            </p>
-                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                {(['front', 'back'] as const).map((side) => {
-                                                    const file = studentIdImages[side];
-                                                    const label = side === 'front' ? 'Front of Student ID' : 'Back of Student ID';
-
-                                                    return (
-                                                        <div key={side} className="rounded-xl border border-slate-600/50 bg-slate-900/40 p-3">
-                                                            <label
-                                                                htmlFor={`student_id_${side}`}
-                                                                className="mb-2 block text-xs font-bold text-white"
-                                                            >
-                                                                {label} <span className="text-red-400">*</span>
-                                                            </label>
-                                                            <input
-                                                                id={`student_id_${side}`}
-                                                                name="student_id_images[]"
-                                                                type="file"
-                                                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                                                required
-                                                                onChange={(event) => handleStudentIdImageChange(side, event)}
-                                                                className="block w-full rounded-lg border border-slate-600/50 bg-slate-900/60 p-2 text-xs text-slate-300 file:mr-2 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white hover:file:bg-blue-500"
-                                                            />
-                                                            <p className="mt-2 truncate text-[10px] font-medium text-slate-400">
-                                                                {file ? `Selected: ${file.name}` : `Choose the ${side} side photo`}
-                                                            </p>
+                                <Form method="POST" action="/register" className="space-y-5">
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                                <div>
+                                                    <label htmlFor="name" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Full Name</label>
+                                                    <div className="relative group">
+                                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                            <i className="fa-regular fa-user text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
                                                         </div>
-                                                    );
-                                                })}
-                                            </div>
-                                            <p className="mt-2 text-[10px] font-semibold text-slate-400">
-                                                Both photos must be JPG or PNG and no larger than 5 MB each.
-                                            </p>
-                                            {hasInvalidStudentIdImage && (
-                                                <p className="mt-1.5 text-xs font-bold text-red-400">
-                                                    Choose JPG or PNG photos no larger than 5 MB each.
-                                                </p>
-                                            )}
-                                            {(errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']) && (
-                                                <p className="mt-1.5 text-xs font-bold text-red-400">
-                                                    {errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']}
-                                                </p>
-                                            )}
-                                        </section>
-
-                                        {/* DEPARTMENT SELECTION */}
-                                        <div>
-                                            <label htmlFor="college" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Department / College</label>
-                                            <div className="relative group">
-                                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                    <i className="fa-solid fa-building-columns text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        <input 
+                                                            id="name" type="text" name="name" placeholder="Juan Dela Cruz" 
+                                                            value={formData.name}
+                                                            onChange={handleInputChange}
+                                                            className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium"
+                                                            required
+                                                        />
+                                                    </div>
+                                                    {errors.name && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.name}</p>}
                                                 </div>
-                                                <select 
-                                                    id="college" 
-                                                    name="college" 
-                                                    value={formData.college}
-                                                    onChange={handleInputChange}
-                                                    required
-                                                    className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer"
-                                                >
-                                                    <option value="" disabled>Select Department</option>
-                                                    {Object.entries(colleges).map(([key, data]) => (
-                                                        <option key={key} value={key}>{data.name}</option>
-                                                    ))}
-                                                </select>
-                                                <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                                                    <i className="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+
+                                                <div>
+                                                    <label htmlFor="studentId" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Student ID</label>
+                                                    <div className="relative group">
+                                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                            <i className="fa-regular fa-id-card text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        </div>
+                                                        <input 
+                                                            id="studentId" 
+                                                            type="text" 
+                                                            name="studentId" 
+                                                            placeholder="3230404" 
+                                                            value={formData.studentId}
+                                                            onChange={handleStudentIdChange}
+                                                            inputMode="numeric"
+                                                            maxLength={7} 
+                                                            className={`w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
+                                                                formData.studentId.length > 0 && !isStudentIdValid ? 'border-red-500/50' : 'border-slate-600/50'
+                                                            }`}
+                                                            required
+                                                        />
+                                                    </div>
+                                                    {errors.studentId ? (
+                                                        <p className="mt-1.5 text-xs font-bold text-red-400">{errors.studentId}</p>
+                                                    ) : formData.studentId.length > 0 && !isStudentIdValid ? (
+                                                        <p className="mt-1.5 text-xs font-bold text-red-400">Must be exactly 7 digits</p>
+                                                    ) : (
+                                                        <p className="mt-1.5 text-[10px] font-semibold text-slate-400">Student ID (e.g., 3230404)</p>
+                                                    )}
                                                 </div>
                                             </div>
-                                            {errors.college && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.college}</p>}
-                                        </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                            <section aria-labelledby="student-id-photos-heading">
+                                                <h3 id="student-id-photos-heading" className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-300">
+                                                    Student ID photos — both sides required <span className="text-red-400">*</span>
+                                                </h3>
+                                                <p className="mb-3 text-[11px] font-semibold text-slate-400">
+                                                    Upload one clear photo of the front and one of the back. Use a separate upload box for each side.
+                                                </p>
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    {(['front', 'back'] as const).map((side) => {
+                                                        const file = studentIdImages[side];
+                                                        const label = side === 'front' ? 'Front of Student ID' : 'Back of Student ID';
+
+                                                        return (
+                                                            <div key={side} className="rounded-xl border border-slate-600/50 bg-slate-900/40 p-3">
+                                                                <label
+                                                                    htmlFor={`student_id_${side}`}
+                                                                    className="mb-2 block text-xs font-bold text-white"
+                                                                >
+                                                                    {label} <span className="text-red-400">*</span>
+                                                                </label>
+                                                                <input
+                                                                    id={`student_id_${side}`}
+                                                                    name="student_id_images[]"
+                                                                    type="file"
+                                                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                                                    required
+                                                                    onChange={(event) => handleStudentIdImageChange(side, event)}
+                                                                    className="block w-full rounded-lg border border-slate-600/50 bg-slate-900/60 p-2 text-xs text-slate-300 file:mr-2 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white hover:file:bg-blue-500"
+                                                                />
+                                                                <p className="mt-2 truncate text-[10px] font-medium text-slate-400">
+                                                                    {file ? `Selected: ${file.name}` : `Choose the ${side} side photo`}
+                                                                </p>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                                <p className="mt-2 text-[10px] font-semibold text-slate-400">
+                                                    Both photos must be JPG or PNG and no larger than 5 MB each.
+                                                </p>
+                                                {hasInvalidStudentIdImage && (
+                                                    <p className="mt-1.5 text-xs font-bold text-red-400">
+                                                        Choose JPG or PNG photos no larger than 5 MB each.
+                                                    </p>
+                                                )}
+                                                {(errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']) && (
+                                                    <p className="mt-1.5 text-xs font-bold text-red-400">
+                                                        {errors.student_id_images || errors['student_id_images.0'] || errors['student_id_images.1']}
+                                                    </p>
+                                                )}
+                                            </section>
+
+                                            {/* DEPARTMENT SELECTION */}
                                             <div>
-                                                <label htmlFor="course" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Course</label>
+                                                <label htmlFor="college" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Department / College</label>
                                                 <div className="relative group">
                                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                        <i className="fa-solid fa-graduation-cap text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        <i className="fa-solid fa-building-columns text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
                                                     </div>
                                                     <select 
-                                                        id="course" 
-                                                        name="course" 
-                                                        value={formData.course}
+                                                        id="college" 
+                                                        name="college" 
+                                                        value={formData.college}
                                                         onChange={handleInputChange}
                                                         required
-                                                        disabled={!formData.college}
-                                                        className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer"
                                                     >
-                                                        <option value="" disabled>
-                                                            {formData.college ? 'Select Course' : 'Select Department first'}
-                                                        </option>
-                                                        {availableCourses.map((course) => (
-                                                            <option key={course.value} value={course.value}>{course.label}</option>
+                                                        <option value="" disabled>Select Department</option>
+                                                        {Object.entries(colleges).map(([key, data]) => (
+                                                            <option key={key} value={key}>{data.name}</option>
                                                         ))}
                                                     </select>
                                                     <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
                                                         <i className="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
                                                     </div>
                                                 </div>
-                                                {errors.course && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.course}</p>}
+                                                {errors.college && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.college}</p>}
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                                <div>
+                                                    <label htmlFor="course" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Course</label>
+                                                    <div className="relative group">
+                                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                            <i className="fa-solid fa-graduation-cap text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        </div>
+                                                        <select 
+                                                            id="course" 
+                                                            name="course" 
+                                                            value={formData.course}
+                                                            onChange={handleInputChange}
+                                                            required
+                                                            disabled={!formData.college}
+                                                            className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        >
+                                                            <option value="" disabled>
+                                                                {formData.college ? 'Select Course' : 'Select Department first'}
+                                                            </option>
+                                                            {availableCourses.map((course) => (
+                                                                <option key={course.value} value={course.value}>{course.label}</option>
+                                                            ))}
+                                                        </select>
+                                                        <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                                            <i className="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                                                        </div>
+                                                    </div>
+                                                    {errors.course && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.course}</p>}
+                                                </div>
+
+                                                <div>
+                                                    <label htmlFor="year_level" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Year Level</label>
+                                                    <div className="relative group">
+                                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                            <i className="fa-solid fa-layer-group text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        </div>
+                                                        <select 
+                                                            id="year_level" 
+                                                            name="year_level" 
+                                                            value={formData.year_level}
+                                                            onChange={handleInputChange}
+                                                            required
+                                                            className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer"
+                                                        >
+                                                            <option value="" disabled>Select Year</option>
+                                                            <option value="1st Year">1st Year</option>
+                                                            <option value="2nd Year">2nd Year</option>
+                                                            <option value="3rd Year">3rd Year</option>
+                                                            <option value="4th Year">4th Year</option>
+                                                        </select>
+                                                        <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                                            <i className="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+                                                        </div>
+                                                    </div>
+                                                    {errors.year_level && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.year_level}</p>}
+                                                </div>
                                             </div>
 
                                             <div>
-                                                <label htmlFor="year_level" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Year Level</label>
+                                                <label htmlFor="email" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Email Address</label>
                                                 <div className="relative group">
                                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                        <i className="fa-solid fa-layer-group text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                        <i className="fa-regular fa-envelope text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
                                                     </div>
-                                                    <select 
-                                                        id="year_level" 
-                                                        name="year_level" 
-                                                        value={formData.year_level}
-                                                        onChange={handleInputChange}
-                                                        required
-                                                        className="w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border border-slate-600/50 text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium appearance-none cursor-pointer"
-                                                    >
-                                                        <option value="" disabled>Select Year</option>
-                                                        <option value="1st Year">1st Year</option>
-                                                        <option value="2nd Year">2nd Year</option>
-                                                        <option value="3rd Year">3rd Year</option>
-                                                        <option value="4th Year">4th Year</option>
-                                                    </select>
-                                                    <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                                                        <i className="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
-                                                    </div>
-                                                </div>
-                                                {errors.year_level && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.year_level}</p>}
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="email" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Email Address</label>
-                                            <div className="relative group">
-                                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                    <i className="fa-regular fa-envelope text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
-                                                </div>
-                                                <input 
-                                                    id="email" type="email" name="email" placeholder="you@example.com" 
-                                                    value={formData.email}
-                                                    onChange={handleInputChange}
-                                                    className={`w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
-                                                        formData.email.length > 0 && !isEmailValid ? 'border-red-500/50' : 'border-slate-600/50'
-                                                    }`}
-                                                    required
-                                                />
-                                            </div>
-                                            {errors.email && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.email}</p>}
-                                            {formData.email.length > 0 && !isEmailValid && <p className="mt-1.5 text-xs font-bold text-red-400">Invalid email format</p>}
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="password" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Password</label>
-                                            <div className="relative group">
-                                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                    <i className="fa-solid fa-lock text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
-                                                </div>
-                                                <input 
-                                                    id="password" 
-                                                    type={showPassword ? "text" : 'password'} 
-                                                    name="password" 
-                                                    placeholder="Create a strong password" 
-                                                    onChange={handlePasswordChange}
-                                                    className={`w-full pl-11 pr-11 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
-                                                        password.length > 0 && !isPasswordValid ? 'border-red-500/50' : 'border-slate-600/50'
-                                                    }`}
-                                                    required
-                                                />
-                                                <button 
-                                                    type="button"
-                                                    onClick={() => setShowPassword(!showPassword)}
-                                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                                    className="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-r-xl"
-                                                >
-                                                    <i className={`fa-regular ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 hover:text-blue-400 transition-colors`}></i>
-                                                </button>
-                                            </div>
-                                            
-                                            <div className="mt-2 space-y-1.5">
-                                                <p className="text-[10px] font-semibold text-slate-400">
-                                                    Must be 8+ characters with letters and numbers.
-                                                </p>
-                                                <div className="flex gap-1 h-1.5 w-full bg-slate-700/50 rounded-full overflow-hidden">
-                                                    <div className={`h-full transition-all duration-300 ${strength >= 1 ? 'w-1/4 bg-red-500' : 'w-0'}`}></div>
-                                                    <div className={`h-full transition-all duration-300 ${strength >= 2 ? 'w-1/4 bg-orange-500' : 'w-0'}`}></div>
-                                                    <div className={`h-full transition-all duration-300 ${strength >= 3 ? 'w-1/4 bg-yellow-500' : 'w-0'}`}></div>
-                                                    <div className={`h-full transition-all duration-300 ${strength >= 4 ? 'w-1/4 bg-green-500' : 'w-0'}`}></div>
-                                                </div>
-                                                {errors.password && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.password}</p>}
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="password_confirmation" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Confirm Password</label>
-                                            <div className="relative group">
-                                                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                                    <i className="fa-solid fa-lock text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
-                                                </div>
-                                                <input 
-                                                    id="password_confirmation" 
-                                                    type={showConfirmPassword ? "text" : "password"} 
-                                                    name="password_confirmation" 
-                                                    placeholder="Re-enter your password" 
-                                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                                    className={`w-full pl-11 pr-11 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
-                                                        confirmPassword.length > 0 && !passwordsMatch ? 'border-red-500/50' : 'border-slate-600/50'
-                                                    }`}
-                                                    required
-                                                />
-                                                <button 
-                                                    type="button"
-                                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                                                    className="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-r-xl"
-                                                >
-                                                    <i className={`fa-regular ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 hover:text-blue-400 transition-colors`}></i>
-                                                </button>
-                                            </div>
-                                            {confirmPassword.length > 0 && !passwordsMatch && (
-                                                <p className="mt-1.5 text-xs font-bold text-red-400">Passwords do not match</p>
-                                            )}
-                                            {errors.password_confirmation && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.password_confirmation}</p>}
-                                        </div>
-
-                                        <div className="pt-2">
-                                            <label className="flex items-start gap-3 cursor-pointer group">
-                                                <div className="relative flex items-center justify-center mt-0.5">
                                                     <input 
-                                                        type="checkbox" 
-                                                        name="terms" 
-                                                        checked={formData.terms}
+                                                        id="email" type="email" name="email" placeholder="you@example.com" 
+                                                        value={formData.email}
                                                         onChange={handleInputChange}
+                                                        className={`w-full pl-11 pr-4 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
+                                                            formData.email.length > 0 && !isEmailValid ? 'border-red-500/50' : 'border-slate-600/50'
+                                                        }`}
                                                         required
-                                                        className="peer w-5 h-5 appearance-none border-2 border-slate-500/70 rounded-md checked:bg-blue-600 checked:border-blue-600 focus:ring-4 focus:ring-blue-500/20 transition-all cursor-pointer bg-slate-900/60 shrink-0"
                                                     />
-                                                    <i className="fa-solid fa-check text-white text-xs absolute opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
                                                 </div>
-                                                <span className="text-xs text-slate-300 leading-relaxed">
-                                                    I agree to the <a href="#" className="text-blue-400 hover:underline font-bold">Terms of Service</a> and <a href="#" className="text-blue-400 hover:underline font-bold">Privacy Policy</a> in accordance with the Data Privacy Act of 2012.
-                                                </span>
-                                            </label>
-                                            {errors.terms && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.terms}</p>}
-                                        </div>
+                                                {errors.email && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.email}</p>}
+                                                {formData.email.length > 0 && !isEmailValid && <p className="mt-1.5 text-xs font-bold text-red-400">Invalid email format</p>}
+                                            </div>
 
-                                        <button 
-                                            type="submit" 
-                                            disabled={processing || !isFormValid}
-                                            className={`w-full block text-center font-bold py-4 rounded-xl transition-all duration-300 mt-6 ${
-                                                isFormValid && !processing
-                                                    ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)]'
-                                                    : 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-70'
-                                            }`}
-                                        >
-                                            {processing ? (
-                                                <span className="flex items-center justify-center gap-2">
-                                                    <i className="fa-solid fa-spinner fa-spin"></i> Registering...
-                                                </span>
-                                            ) : 'Create Account'}
-                                        </button>
-                                    </> 
-                                )}
-                            </Form>
+                                            <div>
+                                                <label htmlFor="password" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Password</label>
+                                                <div className="relative group">
+                                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                        <i className="fa-solid fa-lock text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                    </div>
+                                                    <input 
+                                                        id="password" 
+                                                        type={showPassword ? "text" : 'password'} 
+                                                        name="password" 
+                                                        placeholder="Create a strong password" 
+                                                        onChange={handlePasswordChange}
+                                                        className={`w-full pl-11 pr-11 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
+                                                            password.length > 0 && !isPasswordValid ? 'border-red-500/50' : 'border-slate-600/50'
+                                                        }`}
+                                                        required
+                                                    />
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => setShowPassword(!showPassword)}
+                                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                                        className="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-r-xl"
+                                                    >
+                                                        <i className={`fa-regular ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 hover:text-blue-400 transition-colors`}></i>
+                                                    </button>
+                                                </div>
+                                                
+                                                <div className="mt-2 space-y-1.5">
+                                                    <p className="text-[10px] font-semibold text-slate-400">
+                                                        Must be 8+ characters with letters and numbers.
+                                                    </p>
+                                                    <div className="flex gap-1 h-1.5 w-full bg-slate-700/50 rounded-full overflow-hidden">
+                                                        <div className={`h-full transition-all duration-300 ${strength >= 1 ? 'w-1/4 bg-red-500' : 'w-0'}`}></div>
+                                                        <div className={`h-full transition-all duration-300 ${strength >= 2 ? 'w-1/4 bg-orange-500' : 'w-0'}`}></div>
+                                                        <div className={`h-full transition-all duration-300 ${strength >= 3 ? 'w-1/4 bg-yellow-500' : 'w-0'}`}></div>
+                                                        <div className={`h-full transition-all duration-300 ${strength >= 4 ? 'w-1/4 bg-green-500' : 'w-0'}`}></div>
+                                                    </div>
+                                                    {errors.password && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.password}</p>}
+                                                </div>
+                                            </div>
 
-                            <p className="text-center text-sm text-slate-300 mt-8 font-semibold">
-                                Already have an account? <Link href="/auth/login" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Log in</Link>
-                                                       </p>
+                                            <div>
+                                                <label htmlFor="password_confirmation" className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wide">Confirm Password</label>
+                                                <div className="relative group">
+                                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                                        <i className="fa-solid fa-lock text-slate-400 group-focus-within:text-blue-400 transition-colors"></i>
+                                                    </div>
+                                                    <input 
+                                                        id="password_confirmation" 
+                                                        type={showConfirmPassword ? "text" : "password"} 
+                                                        name="password_confirmation" 
+                                                        placeholder="Re-enter your password" 
+                                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                                        className={`w-full pl-11 pr-11 py-3.5 bg-slate-900/60 rounded-xl border text-white focus:bg-slate-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition-all text-sm font-medium ${
+                                                            confirmPassword.length > 0 && !passwordsMatch ? 'border-red-500/50' : 'border-slate-600/50'
+                                                        }`}
+                                                        required
+                                                    />
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                                                        className="absolute inset-y-0 right-0 pr-4 flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-r-xl"
+                                                    >
+                                                        <i className={`fa-regular ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'} text-slate-400 hover:text-blue-400 transition-colors`}></i>
+                                                    </button>
+                                                </div>
+                                                {confirmPassword.length > 0 && !passwordsMatch && (
+                                                    <p className="mt-1.5 text-xs font-bold text-red-400">Passwords do not match</p>
+                                                )}
+                                                {errors.password_confirmation && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.password_confirmation}</p>}
+                                            </div>
+
+                                            <div className="pt-2">
+                                                <label className="flex items-start gap-3 cursor-pointer group">
+                                                    <div className="relative flex items-center justify-center mt-0.5">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            name="terms" 
+                                                            checked={formData.terms}
+                                                            onChange={handleInputChange}
+                                                            required
+                                                            className="peer w-5 h-5 appearance-none border-2 border-slate-500/70 rounded-md checked:bg-blue-600 checked:border-blue-600 focus:ring-4 focus:ring-blue-500/20 transition-all cursor-pointer bg-slate-900/60 shrink-0"
+                                                        />
+                                                        <i className="fa-solid fa-check text-white text-xs absolute opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
+                                                    </div>
+                                                    <span className="text-xs text-slate-300 leading-relaxed">
+                                                        I agree to the <a href="#" className="text-blue-400 hover:underline font-bold">Terms of Service</a> and <a href="#" className="text-blue-400 hover:underline font-bold">Privacy Policy</a> in accordance with the Data Privacy Act of 2012.
+                                                    </span>
+                                                </label>
+                                                {errors.terms && <p className="mt-1.5 text-xs font-bold text-red-400">{errors.terms}</p>}
+                                            </div>
+
+                                            <button 
+                                                type="submit" 
+                                                disabled={processing || !isFormValid}
+                                                className={`w-full block text-center font-bold py-4 rounded-xl transition-all duration-300 mt-6 ${
+                                                    isFormValid && !processing
+                                                        ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)]'
+                                                        : 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-70'
+                                                }`}
+                                            >
+                                                {processing ? (
+                                                    <span className="flex items-center justify-center gap-2">
+                                                        <i className="fa-solid fa-spinner fa-spin"></i> Registering...
+                                                    </span>
+                                                ) : 'Create Account'}
+                                            </button>
+                                        </> 
+                                    )}
+                                </Form>
+
+                                <p className="text-center text-sm text-slate-300 mt-8 font-semibold">
+                                    Already have an account? <Link href="/auth/login" className="text-blue-400 hover:text-blue-300 hover:underline font-extrabold transition-colors">Log in</Link>
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
