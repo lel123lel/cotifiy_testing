@@ -206,7 +206,7 @@ export default function StaffAnnouncements({
     const closeAnnouncement = () => {
         setSelectedAnnouncement(null);
 
-        if (openAnnouncementId !== null) {
+        if (openAnnouncementId !== null || openAnnouncementSection !== null) {
             router.get('/staff/announcements', {}, {
                 replace: true,
                 preserveScroll: true,

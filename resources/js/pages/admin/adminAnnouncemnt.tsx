@@ -1,5 +1,6 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import AccountLogoutButton from '../../components/AccountLogoutButton';
 import AnnouncementPage, { type Announcement } from '../functions/announcementpage';
 import AnnouncementDateRangePicker from '../announcementDateRangePicker';
 import AdminNotificationDropdown from '../admin/AdminNotificationDropdown';
@@ -195,6 +196,13 @@ export default function AdminAnnouncements({
     const closeAnnouncement = () => {
         setSelectedAnnouncement(null);
 
+        if (openAnnouncementId !== null || openAnnouncementSection !== null) {
+            router.get('/admin/announcements', {}, {
+                replace: true,
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
     };
 
     const tabs: { label: AnnouncementTab; count: number }[] = [
@@ -1233,14 +1241,12 @@ export default function AdminAnnouncements({
                                     Cancel
                                 </button>
 
-                                <Link
-                                    href={`${panelBase}/logout`}
-                                    method="post"
-                                    as="button"
+                                <AccountLogoutButton
+                                    endpoint={`${panelBase}/logout`}
                                     className="flex-1 bg-slate-800 text-white font-bold py-3 rounded-xl hover:bg-slate-900 transition-all shadow-lg shadow-slate-900/20"
                                 >
                                     Log Out
-                                </Link>
+                                </AccountLogoutButton>
                             </div>
                         </div>
                     </div>

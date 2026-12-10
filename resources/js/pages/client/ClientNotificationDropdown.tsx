@@ -115,13 +115,12 @@ export default function ClientNotificationDropdown({
                 )}
             </button>
 
-            {isOpen && (
-                <div
-                    id="client-notification-menu"
-                    role="region"
-                    aria-label="Recent notifications"
-                    className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-xl"
-                >
+            <div
+                id="client-notification-menu"
+                role="region"
+                aria-label="Recent notifications"
+                className={`${isOpen ? '' : 'hidden'} absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-xl`}
+            >
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                         <h2 className="text-sm font-extrabold text-slate-900">Recent notifications</h2>
                         <button
@@ -168,9 +167,8 @@ export default function ClientNotificationDropdown({
                             Clear all
                         </button>
                     </div>
-                    <PushNotificationSettings endpoint="/client/notifications/push-subscriptions" />
-                </div>
-            )}
+                <PushNotificationSettings endpoint="/client/notifications/push-subscriptions" />
+            </div>
         </div>
     );
 }

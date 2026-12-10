@@ -17,6 +17,12 @@ function decodeApplicationServerKey(value: string): Uint8Array<ArrayBuffer> {
     return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
 
+async function clearLocalSubscription(subscription: PushSubscription): Promise<void> {
+    if (!await subscription.unsubscribe()) {
+        throw new Error('The browser could not clear this push subscription.');
+    }
+}
+
 export default function PushNotificationSettings({ endpoint }: PushNotificationSettingsProps) {
     const { webPushPublicKey } = usePage<SharedProps>().props;
     const [isSubscribed, setIsSubscribed] = useState(false);
@@ -36,14 +42,66 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
                 return;
             }
 
-            const registration = await navigator.serviceWorker.getRegistration('/');
-            const subscription = await registration?.pushManager.getSubscription();
+            setIsBusy(true);
+            let subscription: PushSubscription | null = null;
 
-            setIsSubscribed(subscription !== null && subscription !== undefined);
+            try {
+                const registration = await navigator.serviceWorker.getRegistration('/');
+                subscription = await registration?.pushManager.getSubscription() ?? null;
+
+                if (!subscription) {
+                    setIsSubscribed(false);
+                    return;
+                }
+
+                const response = await fetch(
+                    `${endpoint}/status?endpoint=${encodeURIComponent(subscription.endpoint)}`,
+                    {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json' },
+                    },
+                );
+
+                if (!response.ok) {
+                    throw new Error('Could not verify notification account ownership.');
+                }
+
+                const status: { subscribed?: unknown } = await response.json();
+
+                if (typeof status.subscribed !== 'boolean') {
+                    throw new Error('The notification status response was invalid.');
+                }
+
+                if (!status.subscribed) {
+                    await clearLocalSubscription(subscription);
+                    setIsSubscribed(false);
+                    setMessage('This device’s notification subscription is not linked to this account and was cleared. Enable notifications to use this account.');
+                    return;
+                }
+
+                setIsSubscribed(true);
+            } catch (error) {
+                if (subscription) {
+                    try {
+                        await clearLocalSubscription(subscription);
+                        setIsSubscribed(false);
+                        setMessage('Could not verify which account owns this device’s notification subscription, so it was cleared. Enable notifications to use this account.');
+                    } catch (unsubscribeError) {
+                        setIsSubscribed(false);
+                        setMessage('Could not verify notification ownership or clear this device’s subscription. Please turn off notifications in your browser settings.');
+                        console.error('Could not clear an unverified local push subscription.', unsubscribeError);
+                    }
+                } else {
+                    setMessage(error instanceof Error ? error.message : 'Could not check notification settings.');
+                }
+            } finally {
+                setIsBusy(false);
+            }
         };
 
         void checkSubscription();
-    }, []);
+    }, [endpoint]);
 
     const enableNotifications = async () => {
         if (!webPushPublicKey) {
@@ -95,9 +153,8 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
                     setIsSubscribed(true);
                     setMessage('Notifications are enabled on this device.');
                 },
-                onError: () => {
-                    void subscription.unsubscribe();
-                    setMessage('Could not save this device. Please try again.');
+                onError: (errors) => {
+                    setMessage(errors.endpoint ?? 'Could not save this device. Please try again.');
                 },
                 onFinish: () => setIsBusy(false),
             });
@@ -126,7 +183,9 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
                 preserveScroll: true,
                 showProgress: false,
                 onSuccess: () => {
-                    void subscription.unsubscribe();
+                    void clearLocalSubscription(subscription).catch((error: unknown) => {
+                        console.error('Could not clear the local push subscription.', error);
+                    });
                     setIsSubscribed(false);
                     setMessage('Notifications are disabled on this device.');
                 },

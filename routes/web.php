@@ -92,6 +92,9 @@ Route::post('/client/notifications/push-subscriptions', [NotificationSubscriptio
 Route::delete('/client/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
     ->middleware(['auth:web', 'private-cache', 'student-id-verified', 'throttle:10,1'])
     ->name('client.notifications.push-subscriptions.destroy');
+Route::get('/client/notifications/push-subscriptions/status', [NotificationSubscriptionController::class, 'status'])
+    ->middleware(['auth:web', 'private-cache', 'student-id-verified', 'throttle:30,1'])
+    ->name('client.notifications.push-subscriptions.status');
 Route::get('/client/announcements/{announcement}', [ClientPageController::class, 'show'])
     ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
     ->name('client.announcements.show');
@@ -170,6 +173,9 @@ Route::post('/staff/notifications/push-subscriptions', [NotificationSubscription
 Route::delete('/staff/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
     ->middleware(['auth:staff', 'private-cache', 'throttle:10,1'])
     ->name('staff.notifications.push-subscriptions.destroy');
+Route::get('/staff/notifications/push-subscriptions/status', [NotificationSubscriptionController::class, 'status'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:30,1'])
+    ->name('staff.notifications.push-subscriptions.status');
 Route::get('/admin/announcements', [AnnouncementController::class, 'announcements'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.announcements.index');
@@ -194,6 +200,9 @@ Route::post('/admin/notifications/push-subscriptions', [NotificationSubscription
 Route::delete('/admin/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
     ->middleware(['auth:admin', 'private-cache', 'throttle:10,1'])
     ->name('admin.notifications.push-subscriptions.destroy');
+Route::get('/admin/notifications/push-subscriptions/status', [NotificationSubscriptionController::class, 'status'])
+    ->middleware(['auth:admin', 'private-cache', 'throttle:30,1'])
+    ->name('admin.notifications.push-subscriptions.status');
 Route::post('/admin/announcements/{announcement}/comments', [AdminAnnouncementDiscussionController::class, 'storeAnnouncementComment'])
     ->middleware(['auth:admin', 'private-cache', 'throttle:20,1'])
     ->name('admin.announcements.comments.store');

@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ChangeEvent, useState } from 'react';
+import AccountLogoutButton from '../../components/AccountLogoutButton';
 
 type Props = {
     status: 'pending' | 'rejected';
@@ -107,14 +108,12 @@ export default function StudentIdVerification({ status, rejectionReason }: Props
                         )}
 
                         <div className="mt-8 border-t border-slate-100 pt-6 text-center">
-                            <Link
-                                href="/logout"
-                                method="post"
-                                as="button"
+                            <AccountLogoutButton
+                                endpoint="/logout"
                                 className="text-sm font-bold text-slate-500 transition-colors hover:text-slate-900"
                             >
                                 {isRejected ? 'Log out' : 'Back to login'}
-                            </Link>
+                            </AccountLogoutButton>
                         </div>
                     </div>
                 </section>

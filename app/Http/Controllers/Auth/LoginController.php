@@ -101,6 +101,20 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $validated = $request->validate([
+            'push_endpoint' => ['nullable', 'url', 'max:1024'],
+        ]);
+        $account = $request->user('admin')
+            ?? $request->user('staff')
+            ?? $request->user('web');
+
+        if (
+            ($account instanceof AdminUser || $account instanceof StaffUser || $account instanceof User)
+            && isset($validated['push_endpoint'])
+        ) {
+            $account->deletePushSubscription($validated['push_endpoint']);
+        }
+
         Auth::guard('admin')->logout();
         Auth::guard('staff')->logout();
         Auth::guard('web')->logout();

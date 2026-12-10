@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AdminUser;
 use App\Models\StaffUser;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +14,27 @@ use NotificationChannels\WebPush\PushSubscription;
 
 class NotificationSubscriptionController extends Controller
 {
+    public function status(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'endpoint' => ['nullable', 'url', 'max:1024'],
+        ]);
+        $user = $this->notifiableUser($request);
+        $endpoint = $validated['endpoint'] ?? null;
+
+        if ($endpoint === null) {
+            return response()->json(['subscribed' => false]);
+        }
+
+        $this->ensureAllowedEndpoint($endpoint);
+
+        $subscription = PushSubscription::findByEndpoint($endpoint);
+
+        return response()->json([
+            'subscribed' => $subscription !== null && $user->ownsPushSubscription($subscription),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

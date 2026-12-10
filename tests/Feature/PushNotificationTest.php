@@ -40,6 +40,52 @@ test('clients can subscribe and unsubscribe their own phone for push notificatio
     expect($user->fresh()->pushSubscriptions()->count())->toBe(0);
 });
 
+test('push subscription status is scoped to the signed-in account', function () {
+    $user = User::factory()->create();
+    $anotherUser = User::factory()->create();
+    $endpoint = 'https://fcm.googleapis.com/fcm/send/cotify-device';
+
+    $this->actingAs($user, 'web')
+        ->post(route('client.notifications.push-subscriptions.store'), [
+            'endpoint' => $endpoint,
+            'keys' => ['p256dh' => 'public-key', 'auth' => 'auth-key'],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($user, 'web')
+        ->get(route('client.notifications.push-subscriptions.status', ['endpoint' => $endpoint]))
+        ->assertOk()
+        ->assertExactJson(['subscribed' => true]);
+
+    $this->actingAs($anotherUser, 'web')
+        ->get(route('client.notifications.push-subscriptions.status', ['endpoint' => $endpoint]))
+        ->assertOk()
+        ->assertExactJson(['subscribed' => false]);
+});
+
+test('logging out removes only the signed-in account phone subscription', function () {
+    $user = User::factory()->create();
+    $anotherUser = User::factory()->create();
+    $userEndpoint = 'https://fcm.googleapis.com/fcm/send/cotify-user-device';
+    $anotherEndpoint = 'https://fcm.googleapis.com/fcm/send/cotify-another-device';
+
+    foreach ([[$user, $userEndpoint], [$anotherUser, $anotherEndpoint]] as [$account, $endpoint]) {
+        $this->actingAs($account, 'web')
+            ->post(route('client.notifications.push-subscriptions.store'), [
+                'endpoint' => $endpoint,
+                'keys' => ['p256dh' => 'public-key', 'auth' => 'auth-key'],
+            ])
+            ->assertRedirect();
+    }
+
+    $this->actingAs($user, 'web')
+        ->post('/logout', ['push_endpoint' => $userEndpoint])
+        ->assertRedirect(route('login'));
+
+    expect($user->fresh()->pushSubscriptions()->where('endpoint', $userEndpoint)->exists())->toBeFalse()
+        ->and($anotherUser->fresh()->pushSubscriptions()->where('endpoint', $anotherEndpoint)->exists())->toBeTrue();
+});
+
 test('admin and staff accounts can register phone notification subscriptions', function () {
     $accounts = [
         [

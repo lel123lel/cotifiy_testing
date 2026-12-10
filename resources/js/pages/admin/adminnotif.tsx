@@ -1,5 +1,6 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
+import AccountLogoutButton from '../../components/AccountLogoutButton';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 
@@ -177,14 +178,12 @@ export default function AdminNotifications({
                             >
                                 Cancel
                             </button>
-                            <Link
-                                href="/admin/logout"
-                                method="post"
-                                as="button"
+                            <AccountLogoutButton
+                                endpoint="/admin/logout"
                                 className="flex-1 rounded-xl bg-slate-800 py-3 font-bold text-white hover:bg-slate-900"
                             >
                                 Log Out
-                            </Link>
+                            </AccountLogoutButton>
                         </div>
                     </div>
                 </div>

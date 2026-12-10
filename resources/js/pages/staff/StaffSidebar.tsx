@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import AccountLogoutButton from '../../components/AccountLogoutButton';
 
 let isStaffSidebarHovered = false;
 let isStaffSidebarNavigationPending = false;
@@ -211,14 +212,12 @@ export default function StaffSidebar({
                                 Cancel
                             </button>
                             
-                            <Link
-                                href="/staff/logout"
-                                method="post"
-                                as="button"
+                            <AccountLogoutButton
+                                endpoint="/staff/logout"
                                 className="flex-1 bg-slate-800 text-white font-bold py-3 rounded-xl hover:bg-slate-900 transition-all shadow-lg shadow-slate-900/20"
                             >
                                 Log Out
-                            </Link>
+                            </AccountLogoutButton>
                         </div>
                     </div>
                 </div>

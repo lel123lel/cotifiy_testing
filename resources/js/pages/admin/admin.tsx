@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import AccountLogoutButton from '../../components/AccountLogoutButton';
 import AnnouncementPage, { type Announcement } from '../functions/announcementpage';
 import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
@@ -328,14 +329,12 @@ export default function admin({
                                     Cancel
                                 </button>
 
-                                <Link
-                                    href="/admin/logout"
-                                    method="post"
-                                    as="button"
+                                <AccountLogoutButton
+                                    endpoint="/admin/logout"
                                     className="flex-1 bg-slate-800 text-white font-bold py-3 rounded-xl hover:bg-slate-900 transition-all shadow-lg shadow-slate-900/20"
                                 >
                                     Log Out
-                                </Link>
+                                </AccountLogoutButton>
                             </div>
                         </div>
                     </div>
