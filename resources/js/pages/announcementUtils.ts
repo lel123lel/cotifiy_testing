@@ -18,7 +18,9 @@ export type DashboardAnnouncement = {
 
 export type DashboardEvent = {
     event_date: string;
+    event_end_date?: string | null;
     start_time: string | null;
+    end_time?: string | null;
 };
 
 export type UrgencyTheme = {
@@ -44,6 +46,23 @@ export function getEventUrgencyTheme(event: DashboardEvent): UrgencyTheme {
 
     const diffMs = eventStart ? eventStart.getTime() - now.getTime() : 0;
     const diffHours = diffMs / (1000 * 60 * 60);
+    const eventEnd = event.event_date
+        ? new Date(`${event.event_end_date || event.event_date}T${event.end_time || '23:59:59'}`)
+        : null;
+
+    if (eventStart && eventEnd && now >= eventStart && now <= eventEnd) {
+        return {
+            level: 'info',
+            label: 'Live now',
+            spineColor: 'bg-emerald-500',
+            badgeBg: 'bg-emerald-100',
+            badgeText: 'text-emerald-700',
+            badgeBorder: 'border-emerald-200',
+            calendarBg: 'bg-emerald-50',
+            calendarText: 'text-emerald-800',
+            pulse: true,
+        };
+    }
 
     if (eventStart && diffHours > 0 && diffHours <= 24) {
         return {

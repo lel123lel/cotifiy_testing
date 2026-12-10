@@ -71,7 +71,7 @@ function getUrgencyTheme(ann: Announcement): UrgencyTheme {
 
     if (eventStart && eventEnd && now >= eventStart && now <= eventEnd) {
         return {
-            level: 'urgent',
+            level: 'info',
             label: 'Live now',
             bannerColor: 'bg-emerald-600',
             badgeBg: 'bg-emerald-100',
@@ -79,6 +79,18 @@ function getUrgencyTheme(ann: Announcement): UrgencyTheme {
             badgeBorder: 'border-emerald-200',
             bgTint: 'bg-emerald-50',
             pulse: true,
+        };
+    }
+
+    if (eventEnd && now > eventEnd) {
+        return {
+            level: 'info',
+            label: 'Event ended',
+            bannerColor: 'bg-slate-400',
+            badgeBg: 'bg-slate-100',
+            badgeText: 'text-slate-600',
+            badgeBorder: 'border-slate-200',
+            bgTint: 'bg-slate-50',
         };
     }
 
@@ -203,6 +215,7 @@ export default function ClientHome({
     // State for Hero Auto Carousel
     const [heroIndex, setHeroIndex] = useState(0);
     const [isHeroHovered, setIsHeroHovered] = useState(false);
+    const visibleUpcomingEvents = Array.isArray(upcomingEvents) ? upcomingEvents : [];
 
     // ============ LIGHTBOX STATE ============
     const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
@@ -295,11 +308,15 @@ export default function ClientHome({
     }, [announcements, search, sortBy]);
 
     const urgentAnnouncements = useMemo(() => {
-        return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level === 'urgent');
+        return filteredAnnouncements.filter(
+            ann => ann.category !== 'Event' && getUrgencyTheme(ann).level === 'urgent',
+        );
     }, [filteredAnnouncements]);
 
     const feedAnnouncements = useMemo(() => {
-        return filteredAnnouncements.filter(ann => getUrgencyTheme(ann).level !== 'urgent');
+        return filteredAnnouncements.filter(
+            ann => ann.category === 'Event' || getUrgencyTheme(ann).level !== 'urgent',
+        );
     }, [filteredAnnouncements]);
 
     // Auto-carousel effect for Hero
@@ -346,7 +363,7 @@ export default function ClientHome({
     });
     const calendarWeekEnd = calendarWeekDays[6];
     const todayKey = `${currentTime.getFullYear()}-${String(currentTime.getMonth() + 1).padStart(2, '0')}-${String(currentTime.getDate()).padStart(2, '0')}`;
-    const eventsByDate = upcomingEvents.reduce<Record<string, Announcement[]>>((groupedEvents, event) => {
+    const eventsByDate = visibleUpcomingEvents.reduce<Record<string, Announcement[]>>((groupedEvents, event) => {
         if (event.event_date) {
             groupedEvents[event.event_date] = [...(groupedEvents[event.event_date] ?? []), event];
         }
@@ -702,7 +719,7 @@ export default function ClientHome({
                                     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                                         <h3 className="mb-4 text-lg font-extrabold text-slate-900">Upcoming & Live Events</h3>
                                         <div className="space-y-4">
-                                            {upcomingEvents.map((event) => (
+                                            {visibleUpcomingEvents.map((event) => (
                                                 <div
                                                     key={event.id}
                                                     onClick={() => router.visit(`/client/announcements/${event.id}`)}
@@ -731,13 +748,9 @@ export default function ClientHome({
                                                     </div>
                                                 </div>
                                             ))}
-                                            {upcomingEvents.length === 0 && (
+                                            {visibleUpcomingEvents.length === 0 && (
                                                 <p className="text-center text-sm text-slate-500 py-4">No upcoming events.</p>
                                             )}
-                                        </div>
-                                        <div className="mt-5 border-t border-slate-100 pt-4">
-                                            <h4 className="mb-2 text-sm font-bold text-slate-800">Starting Now</h4>
-                                            <p className="text-sm font-medium text-slate-500">Check back later for live events.</p>
                                         </div>
                                     </div>
                                 </div>

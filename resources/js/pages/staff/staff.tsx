@@ -10,9 +10,6 @@ type UpcomingEvent = {
     event_date: string;
     start_time: string | null;
     end_time: string | null;
-    location: string | null;
-    rsvp_count?: number;
-    capacity?: number;
     image?: string | null;
 };
 
@@ -232,20 +229,6 @@ export default function StaffDashboard({
                                                     <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mb-1">
                                                         <i className="fa-regular fa-clock opacity-70"></i>
                                                         {event.start_time || '8:00 AM'}
-                                                    </p>
-                                                    <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mb-3">
-                                                        <i className="fa-solid fa-location-dot opacity-70"></i>
-                                                        {event.location || 'TBA'}
-                                                    </p>
-                                                    
-                                                    <div className="w-full bg-slate-200/60 rounded-full h-1.5">
-                                                        <div 
-                                                            className={`${urgency.spineColor} h-1.5 rounded-full`} 
-                                                            style={{ width: `${Math.min(((event.rsvp_count || 0) / (event.capacity || 100)) * 100, 100)}%` }}
-                                                        ></div>
-                                                    </div>
-                                                    <p className="mt-1 text-[10px] font-bold text-slate-500 text-right">
-                                                        {event.rsvp_count || 0} / {event.capacity || 100} going
                                                     </p>
                                                 </div>
                                                 </Link>

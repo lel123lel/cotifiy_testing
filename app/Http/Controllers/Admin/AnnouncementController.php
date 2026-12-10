@@ -53,30 +53,31 @@ class AnnouncementController extends Controller
             ->where('status', 'Published')
             ->whereBetween('date', [$lastMonthStart->toDateString(), $monthStart->copy()->subDay()->toDateString()])
             ->count();
+        $upcomingEventAnnouncements = Announcement::query()
+            ->where('status', 'Published')
+            ->where('category', 'Event')
+            ->where(function ($query) {
+                $query->whereDate('event_end_date', '>=', now()->toDateString())
+                    ->orWhere(function ($query) {
+                        $query->whereNull('event_end_date')
+                            ->whereDate('event_date', '>=', now()->toDateString());
+                    });
+            })
+            ->orderBy('event_date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Announcement $announcement): bool => in_array($announcement->eventStatus(), ['Upcoming', 'Live'], true));
 
         return Inertia::render('admin/admin', [
             'announcements' => $announcements->map(fn (Announcement $announcement) => $this->announcementData($announcement)),
             'recentAnnouncements' => $announcements->take(5)->map(fn (Announcement $announcement) => $this->announcementData($announcement)),
-            'upcomingEvents' => Announcement::query()
-                ->where('status', 'Published')
-                ->where('category', 'Event')
-                ->where(function ($query) {
-                    $query->whereDate('event_end_date', '>=', now()->toDateString())
-                        ->orWhere(function ($query) {
-                            $query->whereNull('event_end_date')
-                                ->whereDate('event_date', '>=', now()->toDateString());
-                        });
-                })
-                ->orderBy('event_date')
-                ->orderBy('start_time')
-                ->orderBy('id')
-                ->get()
-                ->filter(fn (Announcement $announcement): bool => in_array($announcement->eventStatus(), ['Upcoming', 'Live'], true))
+            'upcomingEvents' => $upcomingEventAnnouncements
                 ->take(5)
                 ->map(fn (Announcement $announcement) => $this->announcementData($announcement)),
             'publishedThisMonthCount' => $publishedThisMonthCount,
             'publishedChangeFromLastMonth' => $publishedThisMonthCount - $publishedLastMonthCount,
-            'eventCount' => Announcement::query()->where('status', 'Published')->where('category', 'Event')->count(),
+            'eventCount' => $upcomingEventAnnouncements->count(),
             'activeStudentCount' => $this->activeStudentCount(),
             'discussions' => $this->discussionData(),
             'announcementComments' => $this->announcementCommentData(),
@@ -119,6 +120,7 @@ class AnnouncementController extends Controller
                     'id' => $announcement->id,
                     'title' => $announcement->title,
                     'event_date' => $announcement->event_date?->toDateString() ?? $announcement->date->toDateString(),
+                    'event_end_date' => $announcement->event_end_date?->toDateString(),
                     'start_time' => $announcement->start_time,
                     'end_time' => $announcement->end_time,
                     'location' => $announcement->location,

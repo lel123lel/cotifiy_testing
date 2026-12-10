@@ -150,7 +150,7 @@ export default function admin({
                                     </p>
                                 </div>
                                 <div className="rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 to-white p-6 shadow-sm">
-                                    <p className="text-sm font-bold text-purple-600 mb-2 uppercase tracking-wider">Upcoming events</p>
+                                    <p className="text-sm font-bold text-purple-600 mb-2 uppercase tracking-wider">Events</p>
                                     <div className="flex items-end justify-between">
                                         <h3 className="text-4xl font-extrabold text-slate-900">{eventCount}</h3>
                                         <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center mb-1">
@@ -228,7 +228,7 @@ export default function admin({
 
                                 <div className="min-w-0 space-y-6">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">Upcoming Events</h3>
+                                        <h3 className="text-2xl font-extrabold text-slate-900 tracking-tight">Events</h3>
                                         <Link href="/admin/events" className="text-sm font-bold text-purple-600 hover:text-purple-700 hover:underline transition-colors">
                                             + New
                                         </Link>
@@ -273,10 +273,6 @@ export default function admin({
                                                         <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
                                                             <i className="fa-regular fa-clock opacity-70"></i>
                                                             {event.start_time || '8:00 AM'}
-                                                        </p>
-                                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                                                            <i className="fa-solid fa-location-dot opacity-70"></i>
-                                                            {event.location || 'TBA'}
                                                         </p>
                                                     </div>
                                                 </button>

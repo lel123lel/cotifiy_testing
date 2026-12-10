@@ -144,6 +144,28 @@ test('the client home loads all announcements and upcoming events independently'
             ->where('upcomingEvents.0.content', str_repeat('Forum details. ', 20)));
 });
 
+test('the client home renders multi-day events', function () {
+    $user = User::factory()->create();
+    $event = Announcement::create([
+            'title' => 'Multi-day forum',
+            'category' => 'Event',
+            'posted_by' => 'Student Affairs',
+            'date' => now()->toDateString(),
+            'body' => 'A forum spanning several days.',
+            'event_date' => now()->addDay()->toDateString(),
+            'event_end_date' => now()->addDays(3)->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+    ]);
+
+    $this->actingAs($user, 'web')
+            ->get(route('client.clientpage'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('upcomingEvents.0.id', $event->id)
+                ->where('upcomingEvents.0.event_end_date', now()->addDays(3)->toDateString()));
+});
+
 test('active urgent announcements stay at the top of client feeds', function () {
     $user = User::factory()->create();
 

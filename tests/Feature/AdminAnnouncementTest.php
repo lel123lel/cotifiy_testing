@@ -1018,7 +1018,7 @@ test('staff announcement pages render the dedicated staff page with all announce
             ->has('recentAnnouncements', 3)
             ->where('recentAnnouncements.0.title', 'Other staff event')
             ->where('announcementCount', 2)
-            ->where('eventCount', 2)
+                ->where('eventCount', 2)
             ->has('upcomingEvents', 2)
             ->where('upcomingEvents.0.title', 'My event')
             ->where('upcomingEvents.1.title', 'Other staff event'));
@@ -1437,7 +1437,7 @@ test('the admin dashboard shows recent announcements and upcoming events from th
             ->where('upcomingEvents.0.event_date', now()->addDays(3)->toDateString())
             ->where('upcomingEvents.0.body', 'Join us at the campus fair.')
             ->where('upcomingEvents.0.posted_by', 'Student Affairs')
-            ->where('eventCount', 2)
+            ->where('eventCount', 1)
             ->where('activeStudentCount', 0)
             ->missing('upcomingEvents.1'));
 });
