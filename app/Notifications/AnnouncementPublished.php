@@ -2,7 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Models\AdminUser;
 use App\Models\Announcement;
+use App\Models\StaffUser;
 use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -34,7 +36,7 @@ class AnnouncementPublished extends Notification
             'title' => $this->announcement->title,
             'message' => 'A new '.$this->announcement->category.' announcement has been posted.',
             'office' => $this->announcement->posted_by,
-            'link' => route('client.announcements.show', $this->announcement),
+            'link' => $this->announcementLink($notifiable),
             'type' => strtolower($this->announcement->category),
         ];
     }
@@ -47,7 +49,20 @@ class AnnouncementPublished extends Notification
             ->line('A new '.$this->announcement->category.' announcement has been posted.')
             ->line($this->announcement->title)
             ->line($this->announcement->body)
-            ->action('Read announcement', route('client.announcements.show', $this->announcement))
+            ->action('Read announcement', $this->announcementLink($notifiable))
             ->line('Posted by '.$this->announcement->posted_by.'.');
+    }
+
+    private function announcementLink(object $notifiable): string
+    {
+        if ($notifiable instanceof AdminUser) {
+            return route('admin.announcements.index', ['announcement' => $this->announcement->id]);
+        }
+
+        if ($notifiable instanceof StaffUser) {
+            return route('staff.announcements.index', ['announcement' => $this->announcement->id]);
+        }
+
+        return route('client.announcements.show', $this->announcement);
     }
 }

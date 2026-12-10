@@ -9,6 +9,7 @@ use App\Models\StaffUser;
 use App\Models\User;
 use App\Notifications\AnnouncementPublished;
 use App\Notifications\AnnouncementReminder;
+use App\Notifications\StaffAnnouncementApprovalRequested;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +79,65 @@ test('a new event cannot be scheduled before today', function () {
     $this->assertDatabaseMissing('announcement', ['title' => 'Past event']);
 });
 
+test('staff announcement submissions notify every admin to review them', function () {
+    Notification::fake();
+
+    $staff = StaffUser::create([
+        'name' => 'Reviewing Staff',
+        'email' => 'reviewing-staff@example.com',
+        'password' => 'secret-password',
+    ]);
+    $admins = collect([
+        AdminUser::create([
+            'name' => 'First Admin',
+            'email' => 'first-review-admin@example.com',
+            'password' => 'secret-password',
+        ]),
+        AdminUser::create([
+            'name' => 'Second Admin',
+            'email' => 'second-review-admin@example.com',
+            'password' => 'secret-password',
+        ]),
+    ]);
+
+    $this->actingAs($staff, 'staff')
+        ->post(route('staff.announcements.store'), [
+            'title' => 'Review requested',
+            'category' => 'General',
+            'posted_by' => 'Student Services',
+            'body' => 'Please review this announcement.',
+        ])
+        ->assertRedirect();
+
+    $announcement = Announcement::query()->where('title', 'Review requested')->firstOrFail();
+    expect($announcement->status)->toBe('Pending Approval');
+
+    foreach ($admins as $admin) {
+        Notification::assertSentTo(
+            $admin,
+            StaffAnnouncementApprovalRequested::class,
+            function (StaffAnnouncementApprovalRequested $notification) use ($admin, $announcement, $staff): bool {
+                $data = $notification->toDatabase($admin);
+                $mail = $notification->toMail($admin);
+
+                return in_array('database', $notification->via($admin), true)
+                    && in_array('mail', $notification->via($admin), true)
+                    && $data['title'] === 'Announcement awaiting approval'
+                    && $data['message'] === $staff->name.' submitted "'.$announcement->title.'" for approval.'
+                    && $data['link'] === route('admin.announcements.index', ['tab' => 'Approval'])
+                    && $mail->subject === $data['title']
+                    && $mail->actionUrl === $data['link'];
+            },
+        );
+    }
+
+    $this->actingAs($admins->first(), 'admin')
+        ->get(route('admin.announcements.index', ['tab' => 'Approval']))
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/adminAnnouncemnt')
+            ->where('initialTab', 'Approval'));
+});
+
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -103,6 +163,16 @@ test('an admin can publish an announcement', function () {
     $admin = AdminUser::create([
         'name' => 'Site Admin',
         'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+    $anotherAdmin = AdminUser::create([
+        'name' => 'Another Admin',
+        'email' => 'another-admin@example.com',
+        'password' => 'secret-password',
+    ]);
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'campus-staff@example.com',
         'password' => 'secret-password',
     ]);
     $users = User::factory()->count(2)->create();
@@ -138,6 +208,20 @@ test('an admin can publish an announcement', function () {
             return $notification->announcement->is($announcement)
                 && $mail->subject === 'New announcement: Campus closure'
                 && $mail->actionText === 'Read announcement';
+        });
+    }
+    foreach ([$admin, $anotherAdmin, $staff] as $account) {
+        Notification::assertSentTo($account, AnnouncementPublished::class, function (AnnouncementPublished $notification) use ($announcement, $account): bool {
+            $mail = $notification->toMail($account);
+            $channels = $notification->via($account);
+            $portalRoute = $account instanceof AdminUser
+                ? 'admin.announcements.index'
+                : 'staff.announcements.index';
+
+            return in_array('mail', $channels, true)
+                && $mail->actionText === 'Read announcement'
+                && $mail->actionUrl === route($portalRoute, ['announcement' => $announcement->id])
+                && $notification->toDatabase($account)['link'] === $mail->actionUrl;
         });
     }
 
@@ -378,6 +462,11 @@ test('staff can restrict announcements and events to their college', function ()
         'password' => 'secret-password',
     ]);
     $staff->forceFill(['office_id' => $office->id])->save();
+    $admin = AdminUser::create([
+        'name' => 'Department Admin',
+        'email' => 'department-admin@example.com',
+        'password' => 'secret-password',
+    ]);
     $technologyStudent = User::factory()->create(['course' => 'BSIT']);
     $engineeringStudent = User::factory()->create(['course' => 'BSME']);
 
@@ -412,11 +501,24 @@ test('staff can restrict announcements and events to their college', function ()
         ->and($announcement->status)->toBe('Pending Approval')
         ->and($event->status)->toBe('Pending Approval');
 
-    $admin = AdminUser::create([
-        'name' => 'Department Admin',
-        'email' => 'department-admin@example.com',
-        'password' => 'secret-password',
-    ]);
+    foreach ([$announcement, $event] as $pendingAnnouncement) {
+        Notification::assertSentTo(
+            $admin,
+            StaffAnnouncementApprovalRequested::class,
+            function (StaffAnnouncementApprovalRequested $notification) use ($admin): bool {
+                $mail = $notification->toMail($admin);
+
+                return in_array('database', $notification->via($admin), true)
+                    && in_array('mail', $notification->via($admin), true)
+                    && $notification->toDatabase($admin)['link'] === route(
+                        'admin.announcements.index',
+                        ['tab' => 'Approval'],
+                    )
+                    && $mail->actionUrl === $notification->toDatabase($admin)['link'];
+            },
+        );
+    }
+
     $this->actingAs($admin, 'admin')
         ->patch(route('admin.announcements.approve', $announcement))
         ->assertRedirect();
@@ -892,6 +994,11 @@ test('staff can save an incomplete announcement as a private draft', function ()
         'email' => 'drafting-staff@example.com',
         'password' => 'secret-password',
     ]);
+    $admin = AdminUser::create([
+        'name' => 'Approval Admin',
+        'email' => 'approval-admin@example.com',
+        'password' => 'secret-password',
+    ]);
     $client = User::factory()->create();
 
     $this->actingAs($staff, 'staff')
@@ -936,13 +1043,11 @@ test('staff can save an incomplete announcement as a private draft', function ()
 
     expect($draft->fresh()->status)->toBe('Pending Approval');
     expect($draft->fresh()->date->toDateString())->toBe(now()->toDateString());
-    Notification::assertNothingSent();
-
-    $admin = AdminUser::create([
-        'name' => 'Approval Admin',
-        'email' => 'approval-admin@example.com',
-        'password' => 'secret-password',
-    ]);
+    Notification::assertSentTo(
+        $admin,
+        StaffAnnouncementApprovalRequested::class,
+        fn (StaffAnnouncementApprovalRequested $notification): bool => $notification->announcement->is($draft),
+    );
     $this->actingAs($admin, 'admin')
         ->patch(route('admin.announcements.approve', $draft))
         ->assertRedirect();

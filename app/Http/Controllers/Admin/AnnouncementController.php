@@ -11,6 +11,7 @@ use App\Models\StaffUser;
 use App\Models\User;
 use App\Notifications\AnnouncementPublished;
 use App\Notifications\AnnouncementReminder;
+use App\Notifications\StaffAnnouncementApprovalRequested;
 use App\Support\CollegeDepartment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -218,6 +219,7 @@ class AnnouncementController extends Controller
             'adminId' => $request->user('admin')->id,
             'openAnnouncementId' => $request->integer('announcement') ?: null,
             'openAnnouncementSection' => $request->query('section') === 'comments' ? 'comments' : null,
+            'initialTab' => $request->query('tab') === 'Approval' ? 'Approval' : null,
         ]);
     }
 
@@ -445,9 +447,9 @@ class AnnouncementController extends Controller
         ]);
 
         if ($validated['status'] === 'Published') {
-            $announcement->notificationRecipients()->chunkById(100, function ($users) use ($announcement): void {
-                Notification::send($users, new AnnouncementPublished($announcement));
-            });
+            $this->notifyAnnouncementRecipients($announcement);
+        } elseif ($validated['status'] === 'Pending Approval') {
+            $this->notifyAdminsOfApprovalRequest($announcement);
         }
 
         return back();
@@ -594,6 +596,7 @@ class AnnouncementController extends Controller
         }
 
         $wasDraft = $announcement->status === 'Draft';
+        $wasPendingApproval = $announcement->status === 'Pending Approval';
         $announcement->update([
             ...$validated,
             'target_department' => $targetDepartment,
@@ -625,9 +628,9 @@ class AnnouncementController extends Controller
         }
 
         if ($wasDraft && $announcement->status === 'Published') {
-            $announcement->notificationRecipients()->chunkById(100, function ($users) use ($announcement): void {
-                Notification::send($users, new AnnouncementPublished($announcement));
-            });
+            $this->notifyAnnouncementRecipients($announcement);
+        } elseif (! $wasPendingApproval && $announcement->status === 'Pending Approval') {
+            $this->notifyAdminsOfApprovalRequest($announcement);
         }
 
         return back();
@@ -730,9 +733,7 @@ class AnnouncementController extends Controller
             $updates['urgent_until'] = now()->addDays((int) ($announcement->urgent_days ?? 1));
         }
         $announcement->update($updates);
-        $announcement->notificationRecipients()->chunkById(100, function ($users) use ($announcement): void {
-            Notification::send($users, new AnnouncementPublished($announcement));
-        });
+        $this->notifyAnnouncementRecipients($announcement);
 
         return back();
     }
@@ -780,6 +781,30 @@ class AnnouncementController extends Controller
             'status',
             "Urgent reminder sent to {$recipientCount} unread client(s) by in-app notification and email.",
         );
+    }
+
+    private function notifyAnnouncementRecipients(Announcement $announcement): void
+    {
+        $announcement->notificationRecipients()->chunkById(100, function ($users) use ($announcement): void {
+            Notification::send($users, new AnnouncementPublished($announcement));
+        });
+
+        AdminUser::query()->chunkById(100, function ($admins) use ($announcement): void {
+            Notification::send($admins, new AnnouncementPublished($announcement));
+        });
+
+        StaffUser::query()->chunkById(100, function ($staff) use ($announcement): void {
+            Notification::send($staff, new AnnouncementPublished($announcement));
+        });
+    }
+
+    private function notifyAdminsOfApprovalRequest(Announcement $announcement): void
+    {
+        $announcement->loadMissing('staffAuthor');
+
+        AdminUser::query()->chunkById(100, function ($admins) use ($announcement): void {
+            Notification::send($admins, new StaffAnnouncementApprovalRequested($announcement));
+        });
     }
 
     private function announcementData(Announcement $announcement): array

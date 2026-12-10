@@ -47,12 +47,12 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
 
     const enableNotifications = async () => {
         if (!webPushPublicKey) {
-            setMessage('Phone alerts are not configured on the server yet.');
+            setMessage('Alerts are not configured on the server yet.');
             return;
         }
 
         if (!isSupported) {
-            setMessage('This browser does not support phone notifications.');
+            setMessage('This browser does not support notifications.');
             return;
         }
 
@@ -65,7 +65,7 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
                 : Notification.permission;
 
             if (permission !== 'granted') {
-                setMessage('Allow notifications in your browser settings to receive phone alerts.');
+                setMessage('Allow notifications in your browser settings to receive alerts.');
                 setIsBusy(false);
                 return;
             }
@@ -103,7 +103,7 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
             });
         } catch (error) {
             setIsBusy(false);
-            setMessage(error instanceof Error ? error.message : 'Could not enable phone notifications.');
+            setMessage(error instanceof Error ? error.message : 'Could not enable notifications.');
         }
     };
 
@@ -128,13 +128,13 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
                 onSuccess: () => {
                     void subscription.unsubscribe();
                     setIsSubscribed(false);
-                    setMessage('Phone notifications are disabled on this device.');
+                    setMessage('Notifications are disabled on this device.');
                 },
                 onFinish: () => setIsBusy(false),
             });
         } catch (error) {
             setIsBusy(false);
-            setMessage(error instanceof Error ? error.message : 'Could not disable phone notifications.');
+            setMessage(error instanceof Error ? error.message : 'Could not disable notifications.');
         }
     };
 
@@ -167,8 +167,8 @@ export default function PushNotificationSettings({ endpoint }: PushNotificationS
             {(!webPushPublicKey || !isSupported) && (
                 <p className="mt-2 text-[11px] text-amber-700">
                     {!isSupported
-                        ? 'This browser does not support phone notifications.'
-                        : 'Phone alerts need VAPID keys configured by the administrator.'}
+                        ? 'This browser does not support notifications.'
+                        : 'Alerts need VAPID keys configured by the administrator.'}
                 </p>
             )}
             {message && (

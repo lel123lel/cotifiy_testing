@@ -38,7 +38,6 @@ const navLinks: Array<{ href: string; label: string; icon: string; id: AdminPage
     { href: '/admin', label: 'Dashboard', icon: 'fa-solid fa-house', id: 'dashboard' },
     { href: '/admin/announcements', label: 'Announcements', icon: 'fa-solid fa-bullhorn', id: 'announcements' },
     { href: '/admin/events', label: 'Events', icon: 'fa-regular fa-calendar', id: 'events' },
-    { href: '/admin/notifications', label: 'Notifications', icon: 'fa-regular fa-bell', id: 'notifications' },
     { href: '/admin/users', label: 'Students', icon: 'fa-solid fa-users', id: 'users' },
     { href: '/admin/staff', label: 'Staff & Admins', icon: 'fa-solid fa-user-shield', id: 'staff' },
 ];
@@ -47,7 +46,7 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
     const [isExpanded, setIsExpanded] = useState(isAdminSidebarHovered);
     const sidebarRef = useRef<HTMLElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const peopleLinks = navLinks.slice(4, 6);
+    const peopleLinks = navLinks.slice(3, 5);
 
     useLayoutEffect(() => {
         const bounds = sidebarRef.current?.getBoundingClientRect();
@@ -133,7 +132,7 @@ export default function AdminSidebar({ activePage, isOpen, onClose, onLogout }: 
                         <p className={`px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 transition-opacity duration-300 ${isExpanded ? 'md:opacity-100' : 'md:opacity-0'}`}>
                             Main
                         </p>
-                        {navLinks.slice(0, 4).map((link) => (
+                        {navLinks.slice(0, 3).map((link) => (
                             <Link
                                 key={link.href}
                                 href={link.href}

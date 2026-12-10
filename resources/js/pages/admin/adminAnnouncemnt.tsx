@@ -54,7 +54,7 @@ export type AdminAnnouncementsProps = {
     adminId: number;
     openAnnouncementId?: number | null;
     openAnnouncementSection?: 'comments' | null;
-    initialTab?: 'My Posts' | null;
+    initialTab?: AnnouncementTab | null;
 };
 
 export default function AdminAnnouncements({
@@ -187,6 +187,10 @@ export default function AdminAnnouncements({
         const announcement = announcements.find((item) => item.id === openAnnouncementId);
         if (announcement) setSelectedAnnouncement(announcement);
     }, [announcements, openAnnouncementId]);
+
+    useEffect(() => {
+        if (initialTab !== null) setActiveTab(initialTab);
+    }, [initialTab]);
 
     const closeAnnouncement = () => {
         setSelectedAnnouncement(null);
