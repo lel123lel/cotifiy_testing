@@ -94,6 +94,28 @@ test('a client can update their profile details', function () {
             ->where('user.section', '4-A'));
 });
 
+test('saving profile details without a student ID field preserves the existing ID', function () {
+    $user = User::factory()->create([
+        'studentId' => '2026123',
+    ]);
+
+    $this->actingAs($user)
+        ->put(route('client.profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'course' => 'BSIT',
+            'year_level' => '3rd Year',
+            'section' => '3-A',
+        ])
+        ->assertRedirect();
+
+    expect($user->fresh()->studentId)->toBe('2026123');
+
+    $this->get(route('client.profile'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('user.student_id', '2026123'));
+});
+
 test('a client can upload and replace their profile photo', function () {
     Storage::fake('public');
     $user = User::factory()->create();

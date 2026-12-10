@@ -29,6 +29,7 @@ export default function ClientProfile({ user }: ClientProfileProps) {
     const profileForm = useForm({
         name: user.name,
         email: user.email,
+        student_id: user.student_id || '',
         course: user.course || 'BSIT',
         year_level: user.year_level || '3rd Year',
         section: user.section || '',

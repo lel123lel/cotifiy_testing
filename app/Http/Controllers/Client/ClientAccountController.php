@@ -73,7 +73,7 @@ class ClientAccountController extends Controller
         $user->forceFill([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'studentId' => $validated['student_id'] ?? null,
+            'studentId' => $validated['student_id'] ?? $user->studentId,
             'course' => $validated['course'],
             'year_level' => $validated['year_level'],
             'section' => $validated['section'] ?? null,
