@@ -282,14 +282,14 @@ export default function Register() {
                     <Link 
                         href="/" 
                         aria-label="Back to home"
-                        className="absolute top-6 left-6 sm:top-8 sm:left-8 w-11 h-11 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm z-20 group focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                        className="fixed top-4 left-4 lg:top-8 lg:left-[calc(50%+2rem)] w-11 h-11 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm z-20 group focus:outline-none focus:ring-2 focus:ring-blue-500"
                         title="Back to Home"
                     >
                         <i className="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"></i>
                     </Link>
 
-                    {/* Added py-12 sm:py-16 to create space at the top and bottom for scrolling */}
-                    <div className="flex-1 flex items-center justify-center p-4 sm:p-12 py-12 sm:py-16">
+                    {/* Reserve space at the top on mobile so the back button stays above the card. */}
+                    <div className="flex-1 flex items-center justify-center px-4 pb-4 pt-24 sm:p-12 sm:py-16">
                         <div 
                             className={`w-full max-w-lg rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
                                 isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
