@@ -217,6 +217,7 @@ export default function AdminAnnouncements({
     ];
 
     // Filtering Logic
+    const searchQuery = searchTerm.trim().toLowerCase();
     const filteredAnnouncements = announcements
         .filter((ann) => {
             const matchesTab = activeTab === 'My Posts'
@@ -230,7 +231,8 @@ export default function AdminAnnouncements({
                             : activeTab === 'All'
                                 ? ann.status !== 'Draft' && ann.status !== 'Archived'
                                 : ann.status === activeTab;
-            const matchesSearch = ann.title.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesSearch = [ann.title, ann.posted_by]
+                .some((value) => value.toLowerCase().includes(searchQuery));
             const matchesDateRange = (!dateFrom || ann.date >= dateFrom) && (!dateTo || ann.date <= dateTo);
             return matchesTab && matchesSearch && matchesDateRange;
         })
@@ -474,10 +476,10 @@ export default function AdminAnnouncements({
                                     <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                                     <input
                                         type="text"
-                                        placeholder="Search announcements..."
+                                        placeholder="Search by title or poster..."
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
-                                        aria-label="Search announcements"
+                                        aria-label="Search announcements by title or poster"
                                         className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 text-slate-800 rounded-lg text-sm focus:border-ctu-lightblue outline-none shadow-sm"
                                     />
                                 </div>

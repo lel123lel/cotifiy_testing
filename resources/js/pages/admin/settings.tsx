@@ -10,10 +10,12 @@ export default function Settings({
     staffMode = false,
     staffName = '',
     passwordChangeRequestStatus = null,
+    emailNotificationsEnabled = true,
 }: {
     staffMode?: boolean;
     staffName?: string;
     passwordChangeRequestStatus?: 'pending' | 'approved' | null;
+    emailNotificationsEnabled?: boolean;
 }) {
     const [isSidebarOpen, setIsSidebarOpen] = useAdminSidebarOpen(!staffMode);
     const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -199,6 +201,42 @@ export default function Settings({
                                                         {processing ? 'Updating...' : 'Update Password'}
                                                     </button>
                                                 </div>
+                                            </>
+                                        )}
+                                    </Form>
+                                </section>
+                            )}
+
+                            {!staffMode && (
+                                <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm animate-fade-in">
+                                    <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
+                                        <h3 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+                                            <i className="fa-solid fa-envelope text-blue-600"></i> Email Notifications
+                                        </h3>
+                                    </div>
+                                    <Form method="patch" action="/admin/settings/email-notifications" className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                                        {({ processing }) => (
+                                            <>
+                                                <div>
+                                                    <p className="text-sm font-bold text-slate-800">
+                                                        {emailNotificationsEnabled ? 'Email notifications are enabled' : 'Email notifications are disabled'}
+                                                    </p>
+                                                    <p className="mt-1 text-sm text-slate-500">
+                                                        {emailNotificationsEnabled
+                                                            ? 'All admins, staff, and clients may receive email notifications.'
+                                                            : 'No admin, staff, or client will receive email notifications.'}
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="submit"
+                                                    name="enabled"
+                                                    value={emailNotificationsEnabled ? '0' : '1'}
+                                                    disabled={processing}
+                                                    className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition sm:w-auto ${emailNotificationsEnabled ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'} disabled:cursor-not-allowed disabled:opacity-60`}
+                                                >
+                                                    <i className={`fa-solid ${emailNotificationsEnabled ? 'fa-toggle-off' : 'fa-toggle-on'}`}></i>
+                                                    {processing ? 'Saving...' : emailNotificationsEnabled ? 'Turn off' : 'Turn on'}
+                                                </button>
                                             </>
                                         )}
                                     </Form>

@@ -237,6 +237,9 @@ Route::get('/admin/settings', [SettingsController::class, 'index'])
 Route::put('/admin/settings/password', [SettingsController::class, 'updatePassword'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.settings.password');
+Route::patch('/admin/settings/email-notifications', [SettingsController::class, 'updateEmailNotifications'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.settings.email-notifications');
 Route::post('/admin/users/admins', [UserController::class, 'storeAdmin'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.users.admins.store');

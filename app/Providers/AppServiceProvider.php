@@ -2,15 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\SystemSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
-use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,12 +41,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         DevCommands::artisan('serve --host=0.0.0.0 --port=8000 --tries=1', 'server');
-        
+
         // if (config('app.env') === 'production') {
         // URL::forceScheme('https');
         // }
 
         $this->configureDefaults();
+
+        Event::listen(NotificationSending::class, function (NotificationSending $event): ?bool {
+            if ($event->channel === 'mail' && ! SystemSetting::emailNotificationsEnabled()) {
+                return false;
+            }
+
+            return null;
+        });
     }
 
     /**

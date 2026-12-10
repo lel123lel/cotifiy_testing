@@ -17,7 +17,7 @@ type AdminEvent = {
     rsvp_count: number;
     capacity: number | null;
     audience: string;
-    status: 'Upcoming' | 'Past';
+    status: 'Upcoming' | 'Live' | 'Past';
     start_time: string;
     end_time: string;
     is_mine: boolean;

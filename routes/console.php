@@ -13,3 +13,8 @@ Schedule::call([Announcement::class, 'archiveExpiredUrgent'])
     ->name('archive-expired-urgent-announcements')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::call([Announcement::class, 'archiveExpiredEvents'])
+    ->name('archive-expired-events')
+    ->everyMinute()
+    ->withoutOverlapping();

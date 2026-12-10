@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Spatie\LaravelMarkdown\MarkdownRenderer;
 
@@ -138,5 +139,62 @@ class Announcement extends Model
             ->whereNotNull('urgent_until')
             ->where('urgent_until', '<=', now())
             ->update(['status' => 'Archived']);
+    }
+
+    public function eventStartAt(): ?CarbonInterface
+    {
+        if ($this->event_date === null) {
+            return null;
+        }
+
+        return $this->event_date->copy()
+            ->setTimeFromTimeString($this->start_time ?? '00:00:00');
+    }
+
+    public function eventEndAt(): ?CarbonInterface
+    {
+        $endDate = $this->event_end_date ?? $this->event_date;
+
+        if ($endDate === null) {
+            return null;
+        }
+
+        return $endDate->copy()
+            ->setTimeFromTimeString($this->end_time ?? '23:59:59');
+    }
+
+    public function eventStatus(?CarbonInterface $at = null): ?string
+    {
+        $start = $this->eventStartAt();
+        $end = $this->eventEndAt();
+
+        if ($start === null || $end === null) {
+            return null;
+        }
+
+        $at ??= now();
+
+        return $at->lt($start) ? 'Upcoming' : ($at->lte($end) ? 'Live' : 'Past');
+    }
+
+    public static function archiveExpiredEvents(): int
+    {
+        $archived = 0;
+
+        static::query()
+            ->where('category', 'Event')
+            ->where('status', 'Published')
+            ->whereNotNull('event_date')
+            ->chunkById(100, function ($announcements) use (&$archived): void {
+                foreach ($announcements as $announcement) {
+                    $end = $announcement->eventEndAt();
+
+                    if ($end !== null && $end->addDay()->isPast()) {
+                        $archived += $announcement->update(['status' => 'Archived']) ? 1 : 0;
+                    }
+                }
+            });
+
+        return $archived;
     }
 }

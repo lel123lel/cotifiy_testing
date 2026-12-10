@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\StaffPasswordChangeRequest;
+use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +16,9 @@ class SettingsController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('admin/settings');
+        return Inertia::render('admin/settings', [
+            'emailNotificationsEnabled' => SystemSetting::emailNotificationsEnabled(),
+        ]);
     }
 
     public function staffIndex(Request $request): Response
@@ -56,4 +59,17 @@ class SettingsController extends Controller
         return back();
     }
 
+    public function updateEmailNotifications(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        SystemSetting::setEmailNotificationsEnabled((bool) $validated['enabled']);
+
+        return back()->with(
+            'status',
+            $validated['enabled'] ? 'Email notifications enabled.' : 'Email notifications disabled.',
+        );
+    }
 }

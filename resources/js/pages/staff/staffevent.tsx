@@ -12,7 +12,7 @@ type AdminEvent = {
     rsvp_count: number;
     capacity: number | null;
     audience: string;
-    status: 'Upcoming' | 'Past';
+    status: 'Upcoming' | 'Live' | 'Past';
     start_time: string;
     end_time: string;
 };
@@ -60,7 +60,9 @@ export default function StaffEvents({
     }, [editingEvent]);
 
     // Filter events by tab
-    const filteredEvents = events.filter((e) => e.status === activeTab);
+    const filteredEvents = events.filter((e) => activeTab === 'Upcoming'
+        ? e.status === 'Upcoming' || e.status === 'Live'
+        : e.status === 'Past');
 
     // Form submission handler
     const handleSaveEvent = (e: React.FormEvent) => {
@@ -140,7 +142,7 @@ export default function StaffEvents({
                                 <div className="bg-gradient-to-br from-blue-50 to-white p-6 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
                                     <div>
                                         <p className="text-sm font-bold text-blue-600 mb-1 uppercase tracking-wider">Upcoming Events</p>
-                                        <h3 className="text-3xl font-extrabold text-slate-900">{events.filter(e => e.status === 'Upcoming').length}</h3>
+                                        <h3 className="text-3xl font-extrabold text-slate-900">{events.filter(e => e.status === 'Upcoming' || e.status === 'Live').length}</h3>
                                     </div>
                                     <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                                         <i className="fa-regular fa-calendar-check text-xl"></i>

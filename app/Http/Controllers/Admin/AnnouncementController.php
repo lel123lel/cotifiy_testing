@@ -30,6 +30,7 @@ class AnnouncementController extends Controller
 {
     public function index(): Response
     {
+        Announcement::archiveExpiredEvents();
         $monthStart = now()->startOfMonth();
         $nextMonthStart = $monthStart->copy()->addMonth();
         $lastMonthStart = $monthStart->copy()->subMonth();
@@ -69,8 +70,9 @@ class AnnouncementController extends Controller
                 ->orderBy('event_date')
                 ->orderBy('start_time')
                 ->orderBy('id')
-                ->limit(5)
                 ->get()
+                ->filter(fn (Announcement $announcement): bool => in_array($announcement->eventStatus(), ['Upcoming', 'Live'], true))
+                ->take(5)
                 ->map(fn (Announcement $announcement) => $this->announcementData($announcement)),
             'publishedThisMonthCount' => $publishedThisMonthCount,
             'publishedChangeFromLastMonth' => $publishedThisMonthCount - $publishedLastMonthCount,
@@ -83,6 +85,7 @@ class AnnouncementController extends Controller
 
     public function staffDashboard(Request $request): Response
     {
+        Announcement::archiveExpiredEvents();
         $announcements = Announcement::query()
             ->where('status', 'Published')
             ->withCount([
@@ -109,8 +112,9 @@ class AnnouncementController extends Controller
                 ->orderBy('event_date')
                 ->orderBy('start_time')
                 ->orderBy('id')
-                ->limit(5)
                 ->get()
+                ->filter(fn (Announcement $announcement): bool => in_array($announcement->eventStatus(), ['Upcoming', 'Live'], true))
+                ->take(5)
                 ->map(fn (Announcement $announcement) => [
                     'id' => $announcement->id,
                     'title' => $announcement->title,
@@ -130,6 +134,7 @@ class AnnouncementController extends Controller
     public function staffAnnouncements(Request $request): Response
     {
         Announcement::archiveExpiredUrgent();
+        Announcement::archiveExpiredEvents();
 
         $announcements = Announcement::query()
             ->withCount([
@@ -157,6 +162,7 @@ class AnnouncementController extends Controller
 
     public function staffEvents(Request $request): Response
     {
+        Announcement::archiveExpiredEvents();
         $events = Announcement::query()
             ->where('status', 'Published')
             ->where('category', 'Event')
@@ -183,9 +189,7 @@ class AnnouncementController extends Controller
                 'rsvp_count' => 0,
                 'capacity' => null,
                 'audience' => 'All',
-                'status' => ($announcement->event_end_date?->toDateString() ?? $announcement->event_date?->toDateString() ?? $announcement->date->toDateString()) >= now()->toDateString()
-                    ? 'Upcoming'
-                    : 'Past',
+                'status' => $announcement->eventStatus() ?? 'Past',
                 'start_time' => $announcement->start_time ?? '',
                 'end_time' => $announcement->end_time ?? '',
                 'is_mine' => $announcement->author_staff_id === $request->user('staff')->id,
@@ -202,6 +206,7 @@ class AnnouncementController extends Controller
 
     public function announcements(Request $request): Response
     {
+        Announcement::archiveExpiredEvents();
         $announcements = Announcement::query()
             ->withCount([
                 'readers',
@@ -225,6 +230,7 @@ class AnnouncementController extends Controller
 
     public function events(Request $request): Response
     {
+        Announcement::archiveExpiredEvents();
         $events = Announcement::query()
             ->where('status', 'Published')
             ->where('category', 'Event')
@@ -250,9 +256,7 @@ class AnnouncementController extends Controller
                 'rsvp_count' => 0,
                 'capacity' => null,
                 'audience' => 'All',
-                'status' => ($announcement->event_end_date?->toDateString() ?? $announcement->event_date?->toDateString() ?? $announcement->date->toDateString()) >= now()->toDateString()
-                    ? 'Upcoming'
-                    : 'Past',
+                'status' => $announcement->eventStatus() ?? 'Past',
                 'start_time' => $announcement->start_time ?? '',
                 'end_time' => $announcement->end_time ?? '',
                 'is_mine' => $announcement->author_admin_id === $request->user('admin')->id,

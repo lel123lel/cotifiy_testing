@@ -16,6 +16,7 @@ interface Announcement {
     /** NEW: multiple images. Falls back to [image] when absent. */
     images?: string[] | null;
     event_date: string | null;
+    event_end_date: string | null;
     start_time: string | null;
     end_time: string | null;
     location: string | null;
@@ -64,6 +65,22 @@ function getUrgencyTheme(ann: Announcement): UrgencyTheme {
 
     const diffMs = eventStart ? eventStart.getTime() - now.getTime() : 0;
     const diffHours = diffMs / (1000 * 60 * 60);
+    const eventEnd = ann.event_date
+        ? new Date(`${ann.event_end_date || ann.event_date}T${ann.end_time || '23:59:59'}`)
+        : null;
+
+    if (eventStart && eventEnd && now >= eventStart && now <= eventEnd) {
+        return {
+            level: 'urgent',
+            label: 'Live now',
+            bannerColor: 'bg-emerald-600',
+            badgeBg: 'bg-emerald-100',
+            badgeText: 'text-emerald-700',
+            badgeBorder: 'border-emerald-200',
+            bgTint: 'bg-emerald-50',
+            pulse: true,
+        };
+    }
 
     if (ann.is_urgent) {
         return {
@@ -403,13 +420,13 @@ export default function ClientHome({
                                 
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                                     <label className="relative block w-full shrink-0 sm:w-56">
-                                        <span className="sr-only">Search announcements</span>
+                                        <span className="sr-only">Search announcements by title, details, or poster</span>
                                         <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i>
                                         <input
                                             type="search"
                                             value={search}
                                             onChange={(event) => setSearch(event.currentTarget.value)}
-                                            placeholder="Search announcements..."
+                                            placeholder="Search title, details, or poster..."
                                             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-ctu-lightblue focus:ring-2 focus:ring-blue-500/10"
                                         />
                                     </label>
@@ -703,6 +720,11 @@ export default function ClientHome({
                                                         <h4 className="mb-1 line-clamp-2 text-sm leading-tight font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
                                                             {event.title}
                                                         </h4>
+                                                        {getUrgencyTheme(event).label === 'Live now' && (
+                                                            <span className="mb-1 inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
+                                                                Live now
+                                                            </span>
+                                                        )}
                                                         <p className="text-[11px] font-semibold text-slate-500">
                                                             {formatTime(event.start_time)} · {event.location}
                                                         </p>

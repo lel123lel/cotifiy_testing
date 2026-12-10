@@ -19,6 +19,7 @@ class ClientPageController extends Controller
     public function __invoke(Request $request): Response
     {
         Announcement::archiveExpiredUrgent();
+        Announcement::archiveExpiredEvents();
 
         $newAnnouncementCount = 0;
         if (! $request->headers->has('X-Inertia-Partial-Data')) {
@@ -106,8 +107,9 @@ class ClientPageController extends Controller
             })
             ->orderBy('event_date')
             ->orderBy('id')
-            ->limit(2)
             ->get()
+            ->filter(fn (Announcement $announcement): bool => in_array($announcement->eventStatus(), ['Upcoming', 'Live'], true))
+            ->take(2)
             ->map(fn (Announcement $announcement) => $this->announcementSummaryData($announcement));
 
         return Inertia::render('client/clientpage', [
@@ -125,6 +127,7 @@ class ClientPageController extends Controller
 
     public function events(Request $request): Response
     {
+        Announcement::archiveExpiredEvents();
         $events = Announcement::query()
             ->visibleTo($request->user())
             ->where('status', 'Published')
@@ -188,6 +191,7 @@ class ClientPageController extends Controller
     public function show(Request $request, Announcement $announcement): Response
     {
         Announcement::archiveExpiredUrgent();
+        Announcement::archiveExpiredEvents();
         $announcement->refresh();
         /** @var User $user */
         $user = $request->user();

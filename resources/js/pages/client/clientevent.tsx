@@ -53,6 +53,38 @@ function getUrgencyTheme(event: EventAnnouncement): UrgencyTheme {
 
     const diffMs = eventStart ? eventStart.getTime() - now.getTime() : 0;
     const diffHours = diffMs / (1000 * 60 * 60);
+    const eventEnd = event.event_end_date
+        ? new Date(`${event.event_end_date}T${event.end_time || '23:59:59'}`)
+        : eventStart
+            ? new Date(`${event.event_date}T23:59:59`)
+            : null;
+
+    if (eventStart && eventEnd && now >= eventStart && now <= eventEnd) {
+        return {
+            level: 'urgent',
+            label: 'Live now',
+            bannerColor: 'bg-emerald-500',
+            badgeBg: 'bg-emerald-50',
+            badgeText: 'text-emerald-700',
+            badgeBorder: 'border-emerald-200',
+            bgTint: 'bg-emerald-50/30',
+            dotColor: 'bg-emerald-500',
+            pulse: true,
+        };
+    }
+
+    if (eventEnd && now > eventEnd) {
+        return {
+            level: 'default',
+            label: 'Event ended',
+            bannerColor: 'bg-slate-400',
+            badgeBg: 'bg-slate-50',
+            badgeText: 'text-slate-600',
+            badgeBorder: 'border-slate-200',
+            bgTint: 'bg-slate-50/30',
+            dotColor: 'bg-slate-400',
+        };
+    }
 
     if (eventStart && diffHours > 0 && diffHours <= 24) {
         return {
