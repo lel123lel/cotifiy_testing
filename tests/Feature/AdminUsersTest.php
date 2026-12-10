@@ -124,6 +124,7 @@ test('an admin can view staff accounts from the staff page', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/adminstaff')
+            ->where('currentAdminId', $admin->id)
             ->has('adminUsers', 1)
             ->where('departments', CollegeDepartment::allDepartments())
             ->where('adminUsers.0.id', $admin->id)
@@ -135,6 +136,80 @@ test('an admin can view staff accounts from the staff page', function () {
             ->where('staffUsers.0.email', 'staff@example.com')
             ->where('staffUsers.0.department', 'College of Technology')
             ->missing('staffUsers.0.password'));
+});
+
+test('an admin can update and delete staff accounts from the staff page', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+    $office = Office::create(['name' => 'College of Technology']);
+    $staff = StaffUser::create([
+        'name' => 'Campus Staff',
+        'email' => 'staff@example.com',
+        'password' => 'secret-password',
+    ]);
+    $staff->office_id = $office->id;
+    $staff->save();
+
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.staff.update', $staff), [
+            'name' => 'Updated Campus Staff',
+            'email' => 'updated-staff@example.com',
+        ])
+        ->assertRedirect();
+
+    expect($staff->fresh()->name)->toBe('Updated Campus Staff')
+        ->and($staff->fresh()->email)->toBe('updated-staff@example.com')
+        ->and($staff->fresh()->office_id)->toBe($office->id);
+
+    $this->delete(route('admin.staff.destroy', $staff))
+        ->assertRedirect();
+
+    $this->assertDatabaseMissing('staff_users', ['id' => $staff->id]);
+});
+
+test('an admin can update and delete admin accounts from the staff page', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+    $anotherAdmin = AdminUser::create([
+        'name' => 'Another Admin',
+        'email' => 'another-admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.admins.update', $anotherAdmin), [
+            'name' => 'Updated Admin',
+            'email' => 'updated-admin@example.com',
+        ])
+        ->assertRedirect();
+
+    expect($anotherAdmin->fresh()->name)->toBe('Updated Admin')
+        ->and($anotherAdmin->fresh()->email)->toBe('updated-admin@example.com');
+
+    $this->delete(route('admin.admins.destroy', $anotherAdmin))
+        ->assertRedirect();
+
+    $this->assertDatabaseMissing('admin_users', ['id' => $anotherAdmin->id]);
+});
+
+test('an admin cannot delete their own account from the staff page', function () {
+    $admin = AdminUser::create([
+        'name' => 'Site Admin',
+        'email' => 'admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->delete(route('admin.admins.destroy', $admin))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('admin_users', ['id' => $admin->id]);
 });
 
 test('an admin can add a staff user with a password without granting admin or student access', function () {

@@ -347,6 +347,7 @@ class AnnouncementController extends Controller
         $isDraft = $request->input('status') === 'Draft';
         $isUrgent = $request->boolean('is_urgent');
         $staffDepartment = $request->user('staff')?->office?->name;
+        $category = $request->input('category');
         $eventEndDateRules = ['nullable', 'date'];
         if ($request->filled('event_date')) {
             $eventEndDateRules[] = 'after_or_equal:event_date';
@@ -360,18 +361,18 @@ class AnnouncementController extends Controller
             $eventDateRules[] = 'after_or_equal:today';
         }
         $validated = $request->validate([
-            'title' => [$isDraft ? 'nullable' : 'required', 'string', 'max:255'],
+            'title' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
             'posted_by' => [$isDraft || $staffDepartment !== null ? 'nullable' : 'required', 'string', 'max:255'],
-            'body' => [$isDraft ? 'nullable' : 'required', 'string'],
+            'body' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string'],
             'status' => ['nullable', Rule::in(['Draft', 'Published'])],
             'department_only' => ['sometimes', 'boolean'],
             'target_department' => ['sometimes', 'nullable', 'string', Rule::in([null, ...CollegeDepartment::allDepartments()])],
             'is_urgent' => ['sometimes', 'boolean'],
             'urgent_days' => [Rule::requiredIf($isUrgent && $request->has('is_urgent')), 'nullable', 'integer', 'between:1,3'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
             'images' => ['sometimes', 'array', 'max:30'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
             'attachments' => ['sometimes', 'array', 'max:10'],
             'attachments.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,odt,ods,odp', 'max:10240'],
             'gallery_enabled' => ['sometimes', 'boolean'],
@@ -382,7 +383,7 @@ class AnnouncementController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $validated['title'] = $validated['title'] ?: 'Untitled draft';
+        $validated['title'] = ($validated['title'] ?? '') ?: ($isDraft ? 'Untitled draft' : 'Untitled announcement');
         $validated['category'] = $validated['category'] ?: 'General';
         $postedByFallback = ($validated['posted_by'] ?? '') ?: ($request->user('staff')->name ?? $request->user('admin')->name ?? 'Staff');
         $validated['posted_by'] = $staffDepartment ?? $postedByFallback;
@@ -460,6 +461,7 @@ class AnnouncementController extends Controller
         $this->ensureStaffOwnsAnnouncement($request, $announcement);
 
         $isDraft = $request->input('status', $announcement->status) === 'Draft';
+        $category = $request->input('category', $announcement->category);
         $isUrgent = $request->has('is_urgent')
             ? $request->boolean('is_urgent')
             : (bool) $announcement->is_urgent;
@@ -469,18 +471,18 @@ class AnnouncementController extends Controller
             $eventEndDateRules[] = 'after_or_equal:event_date';
         }
         $validated = $request->validate([
-            'title' => [$isDraft ? 'nullable' : 'required', 'string', 'max:255'],
+            'title' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
             'posted_by' => [$isDraft || $staffDepartment !== null ? 'nullable' : 'required', 'string', 'max:255'],
-            'body' => [$isDraft ? 'nullable' : 'required', 'string'],
+            'body' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string'],
             'status' => ['sometimes', Rule::in(['Draft', 'Published'])],
             'department_only' => ['sometimes', 'boolean'],
             'target_department' => ['sometimes', 'nullable', 'string', Rule::in([null, ...CollegeDepartment::allDepartments()])],
             'is_urgent' => ['sometimes', 'boolean'],
             'urgent_days' => [Rule::requiredIf($isUrgent && $request->has('is_urgent')), 'nullable', 'integer', 'between:1,3'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
             'images' => ['sometimes', 'array', 'max:30'],
-            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
             'remove_images' => ['sometimes', 'array'],
             'remove_images.*' => ['string', Rule::in(array_filter(array_merge(
                 [$announcement->image],
@@ -498,7 +500,7 @@ class AnnouncementController extends Controller
             'location' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $validated['title'] = $validated['title'] ?: 'Untitled draft';
+        $validated['title'] = ($validated['title'] ?? '') ?: ($isDraft ? 'Untitled draft' : 'Untitled announcement');
         $validated['category'] = $validated['category'] ?: 'General';
         $postedByFallback = ($validated['posted_by'] ?? '') ?: ($request->user('staff')->name ?? $request->user('admin')->name ?? 'Staff');
         $validated['posted_by'] = $staffDepartment ?? $postedByFallback;
@@ -648,7 +650,7 @@ class AnnouncementController extends Controller
 
         $validated = $request->validate([
             'gallery_images' => ['required', 'array', 'min:1', 'max:30'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
         ]);
 
         if (count($announcement->gallery_images ?? []) + count($validated['gallery_images']) > 30) {

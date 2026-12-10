@@ -48,6 +48,10 @@ export default function AdminStudents({
     const [userSearch, setUserSearch] = useState('');
     const [selectedTab, setSelectedTab] = useState(activeTab);
     const [isCreateAccountOpen, setIsCreateAccountOpen] = useState(false);
+    const [showCreatePassword, setShowCreatePassword] = useState(false);
+    const [showCreatePasswordConfirmation, setShowCreatePasswordConfirmation] = useState(false);
+    const [showEditPassword, setShowEditPassword] = useState(false);
+    const [showEditPasswordConfirmation, setShowEditPasswordConfirmation] = useState(false);
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedCourse, setSelectedCourse] = useState('');
     const [editingUser, setEditingUser] = useState<RegisteredUser | null>(null);
@@ -69,6 +73,8 @@ export default function AdminStudents({
     const openCreateAccount = () => {
         setSelectedDepartment('');
         setSelectedCourse('');
+        setShowCreatePassword(false);
+        setShowCreatePasswordConfirmation(false);
         setIsCreateAccountOpen(true);
     };
 
@@ -257,7 +263,11 @@ export default function AdminStudents({
                                                     <td className="px-6 py-4 font-medium text-slate-500">{formatDate(account.created_at)}</td>
                                                     <td className="px-6 py-4 text-right">
                                                         <div className="flex justify-end gap-2">
-                                                            <button type="button" onClick={() => setEditingUser(account)} aria-label={`Edit ${account.name}`} className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all shadow-sm" title="Edit">
+                                                            <button type="button" onClick={() => {
+                                                                setShowEditPassword(false);
+                                                                setShowEditPasswordConfirmation(false);
+                                                                setEditingUser(account);
+                                                            }} aria-label={`Edit ${account.name}`} className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all shadow-sm" title="Edit">
                                                                 <i className="fa-solid fa-pen text-xs"></i>
                                                             </button>
                                                             <button type="button" onClick={() => setDeletingUser(account)} aria-label={`Delete ${account.name}`} className="w-9 h-9 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center transition-all shadow-sm" title="Delete">
@@ -337,7 +347,15 @@ export default function AdminStudents({
             </div>
 
             {rejectingStudent && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rejectStudentIdTitle">
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setRejectingStudent(null);
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="rejectStudentIdTitle"
+                >
                     <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
                         <div className="mb-5 flex items-center justify-between">
                             <h3 id="rejectStudentIdTitle" className="text-xl font-extrabold text-slate-900">Request a replacement ID</h3>
@@ -385,7 +403,15 @@ export default function AdminStudents({
 
             {/* CREATE STUDENT ACCOUNT MODAL */}
             {isCreateAccountOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="createStudentTitle">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setIsCreateAccountOpen(false);
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="createStudentTitle"
+                >
                     <div className="max-h-[95vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-scale-in sm:p-8">
                         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
                             <h3 id="createStudentTitle" className="flex items-center gap-2 text-xl font-extrabold text-slate-900">
@@ -465,12 +491,22 @@ export default function AdminStudents({
                                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                                         <div>
                                             <label htmlFor="createStudentPassword" className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-slate-700">Password</label>
-                                            <input id="createStudentPassword" name="password" type="password" required minLength={8} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" />
+                                            <div className="relative">
+                                                <input id="createStudentPassword" name="password" type={showCreatePassword ? 'text' : 'password'} required minLength={8} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" />
+                                                <button type="button" onClick={() => setShowCreatePassword(!showCreatePassword)} aria-label={showCreatePassword ? 'Hide password' : 'Show password'} title={showCreatePassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-slate-800">
+                                                    <i className={`fa-solid ${showCreatePassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                                </button>
+                                            </div>
                                             {errors.password && <p className="mt-1.5 text-xs font-bold text-red-600">{errors.password}</p>}
                                         </div>
                                         <div>
                                             <label htmlFor="createStudentPasswordConfirmation" className="mb-2 block text-xs font-extrabold uppercase tracking-wide text-slate-700">Confirm password</label>
-                                            <input id="createStudentPasswordConfirmation" name="password_confirmation" type="password" required minLength={8} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" />
+                                            <div className="relative">
+                                                <input id="createStudentPasswordConfirmation" name="password_confirmation" type={showCreatePasswordConfirmation ? 'text' : 'password'} required minLength={8} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" />
+                                                <button type="button" onClick={() => setShowCreatePasswordConfirmation(!showCreatePasswordConfirmation)} aria-label={showCreatePasswordConfirmation ? 'Hide password confirmation' : 'Show password confirmation'} title={showCreatePasswordConfirmation ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-slate-800">
+                                                    <i className={`fa-solid ${showCreatePasswordConfirmation ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                                </button>
+                                            </div>
                                             {errors.password_confirmation && <p className="mt-1.5 text-xs font-bold text-red-600">{errors.password_confirmation}</p>}
                                         </div>
                                     </div>
@@ -487,7 +523,15 @@ export default function AdminStudents({
 
             {/* EDIT USER MODAL */}
             {editingUser && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="editUserTitle">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setEditingUser(null);
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="editUserTitle"
+                >
                     <div className="max-h-[95vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 shadow-2xl animate-scale-in">
                         <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
                             <h3 id="editUserTitle" className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
@@ -605,12 +649,22 @@ export default function AdminStudents({
                                         <div className="space-y-4">
                                             <div>
                                                 <label htmlFor="editUserPassword" className="mb-2 block text-xs font-extrabold text-slate-700 uppercase tracking-wide">New Password</label>
-                                                <input id="editUserPassword" name="password" type="password" autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+                                                <div className="relative">
+                                                    <input id="editUserPassword" name="password" type={showEditPassword ? 'text' : 'password'} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm font-medium outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+                                                    <button type="button" onClick={() => setShowEditPassword(!showEditPassword)} aria-label={showEditPassword ? 'Hide new password' : 'Show new password'} title={showEditPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-slate-800">
+                                                        <i className={`fa-solid ${showEditPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                                    </button>
+                                                </div>
                                                 {errors.password && <p className="mt-1.5 text-xs font-bold text-red-600">{errors.password}</p>}
                                             </div>
                                             <div>
                                                 <label htmlFor="editUserPasswordConfirmation" className="mb-2 block text-xs font-extrabold text-slate-700 uppercase tracking-wide">Confirm New Password</label>
-                                                <input id="editUserPasswordConfirmation" name="password_confirmation" type="password" autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+                                                <div className="relative">
+                                                    <input id="editUserPasswordConfirmation" name="password_confirmation" type={showEditPasswordConfirmation ? 'text' : 'password'} autoComplete="new-password" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm font-medium outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+                                                    <button type="button" onClick={() => setShowEditPasswordConfirmation(!showEditPasswordConfirmation)} aria-label={showEditPasswordConfirmation ? 'Hide password confirmation' : 'Show password confirmation'} title={showEditPasswordConfirmation ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 hover:text-slate-800">
+                                                        <i className={`fa-solid ${showEditPasswordConfirmation ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                                                    </button>
+                                                </div>
                                                 {errors.password_confirmation && <p className="mt-1.5 text-xs font-bold text-red-600">{errors.password_confirmation}</p>}
                                             </div>
                                         </div>
@@ -653,7 +707,15 @@ export default function AdminStudents({
 
             {/* DELETE USER MODAL */}
             {deletingUser && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="deleteUserTitle">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setDeletingUser(null);
+                    }}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="deleteUserTitle"
+                >
                     <div className="mx-4 w-full max-w-sm rounded-3xl bg-white p-6 sm:p-8 shadow-2xl animate-scale-in text-center">
                         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 border border-red-100">
                             <i className="fa-solid fa-triangle-exclamation text-2xl text-red-500"></i>
@@ -683,7 +745,12 @@ export default function AdminStudents({
 
             {/* LOGOUT CONFIRMATION MODAL */}
             {isLogoutModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setIsLogoutModalOpen(false);
+                    }}
+                >
                     <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-8 animate-scale-in text-center relative overflow-hidden">
                         {/* Decorative top border using brand slate color */}
                         <div className="absolute top-0 left-0 w-full h-2 bg-slate-800"></div>

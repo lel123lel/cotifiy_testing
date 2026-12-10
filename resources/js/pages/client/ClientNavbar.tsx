@@ -255,7 +255,12 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
 
             {/* LOGOUT CONFIRMATION MODAL */}
             {isLogoutModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setIsLogoutModalOpen(false);
+                    }}
+                >
                     <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-8 animate-scale-in text-center relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-full h-2 bg-slate-800"></div>
 

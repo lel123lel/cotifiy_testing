@@ -58,6 +58,63 @@ test('an admin can target all departments or a specific department and mark an a
         ->and($event->target_department)->toBeNull();
 });
 
+test('title and details are optional for non-event announcements', function () {
+    $admin = AdminUser::create([
+        'name' => 'Optional Fields Admin',
+        'email' => 'optional-fields-admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.announcements.store'), [
+            'category' => 'General',
+            'posted_by' => 'Office of the Registrar',
+        ])
+        ->assertRedirect();
+
+    $announcement = Announcement::query()->where('category', 'General')->latest('id')->firstOrFail();
+    expect($announcement->title)->toBe('Untitled announcement')
+        ->and($announcement->body)->toBe('');
+});
+
+test('staff may omit title and details for non-event announcements', function () {
+    $staff = StaffUser::create([
+        'name' => 'Optional Fields Staff',
+        'email' => 'optional-fields-staff@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($staff, 'staff')
+        ->post(route('staff.announcements.store'), [
+            'category' => 'Academic',
+            'posted_by' => 'Student Services',
+        ])
+        ->assertRedirect();
+
+    $announcement = Announcement::query()->where('category', 'Academic')->latest('id')->firstOrFail();
+    expect($announcement->title)->toBe('Untitled announcement')
+        ->and($announcement->body)->toBe('')
+        ->and($announcement->status)->toBe('Pending Approval');
+});
+
+test('title and details remain required for event announcements', function () {
+    $admin = AdminUser::create([
+        'name' => 'Event Required Admin',
+        'email' => 'event-required-admin@example.com',
+        'password' => 'secret-password',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.announcements.store'), [
+            'category' => 'Event',
+            'posted_by' => 'Office of the Registrar',
+            'event_date' => now()->addDay()->toDateString(),
+        ])
+        ->assertSessionHasErrors(['title', 'body']);
+
+    $this->assertDatabaseMissing('announcement', ['category' => 'Event', 'posted_by' => 'Office of the Registrar']);
+});
+
 test('a new event cannot be scheduled before today', function () {
     $admin = AdminUser::create([
         'name' => 'Site Admin',

@@ -192,6 +192,7 @@ class UserController extends Controller
     {
         return Inertia::render('admin/adminstaff', [
             'activeTab' => $request->query('tab') === 'password-requests' ? 'password-requests' : 'accounts',
+            'currentAdminId' => $request->user('admin')->id,
             'departments' => CollegeDepartment::allDepartments(),
             'adminUsers' => AdminUser::query()
                 ->orderBy('name')
@@ -279,6 +280,70 @@ class UserController extends Controller
             'email' => $validated['email'],
             'password' => $validated['password'],
         ])->forceFill(['office_id' => $office->id])->save();
+
+        return back();
+    }
+
+    public function updateAdminAccount(Request $request, AdminUser $adminUser): RedirectResponse
+    {
+        return $this->updateManagedAccount($request, $adminUser);
+    }
+
+    public function updateStaffAccount(Request $request, StaffUser $staffUser): RedirectResponse
+    {
+        return $this->updateManagedAccount($request, $staffUser);
+    }
+
+    public function destroyAdminAccount(Request $request, AdminUser $adminUser): RedirectResponse
+    {
+        abort_if($request->user('admin')?->is($adminUser), 403);
+
+        $adminUser->delete();
+
+        return back();
+    }
+
+    public function destroyStaffAccount(StaffUser $staffUser): RedirectResponse
+    {
+        $staffUser->delete();
+
+        return back();
+    }
+
+    private function updateManagedAccount(Request $request, AdminUser|StaffUser $account): RedirectResponse
+    {
+        $request->merge([
+            'email' => Str::lower((string) $request->input('email')),
+        ]);
+
+        $adminEmailRule = Rule::unique(AdminUser::class);
+        $staffEmailRule = Rule::unique(StaffUser::class);
+
+        if ($account instanceof AdminUser) {
+            $adminEmailRule->ignore($account);
+        } else {
+            $staffEmailRule->ignore($account);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique(User::class),
+                $adminEmailRule,
+                $staffEmailRule,
+            ],
+            'password' => ['nullable', 'string', Password::default(), 'confirmed'],
+        ]);
+
+        $account->fill(collect($validated)->except('password')->all());
+        if (! empty($validated['password'])) {
+            $account->password = $validated['password'];
+        }
+        $account->save();
 
         return back();
     }

@@ -258,7 +258,14 @@ export default function AnnouncementPage({
                 }
             `}</style>
 
-            <div className={isModal ? "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 md:p-6 animate-fade-in" : "min-h-screen bg-slate-50"} role={isModal ? 'dialog' : undefined} aria-modal={isModal || undefined}>
+            <div
+                className={isModal ? "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4 md:p-6 animate-fade-in" : "min-h-screen bg-slate-50"}
+                onClick={isModal ? (event) => {
+                    if (event.target === event.currentTarget) onClose?.();
+                } : undefined}
+                role={isModal ? 'dialog' : undefined}
+                aria-modal={isModal || undefined}
+            >
                 
                 <div className={isModal ? "bg-slate-50 w-full h-full max-w-[1400px] max-h-screen sm:max-h-[95vh] sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-scale-in relative" : "w-full max-w-[1400px] mx-auto"}>
                     

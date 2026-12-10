@@ -377,7 +377,12 @@ export default function StaffEvents({
 
                 {/* DELETE CONFIRMATION MODAL */}
                 {eventToDelete && (
-                    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                    <div
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) setEventToDelete(null);
+                        }}
+                    >
                         <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-scale-in">
                             
                             <h3 className="text-xl font-extrabold text-slate-900 mb-2">Delete this event?</h3>

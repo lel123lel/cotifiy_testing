@@ -426,7 +426,15 @@ export default function AdminEvents({
                 </div>
 
                 {selectedDate && (
-                    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                    <div
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) {
+                                closeEventEditor();
+                                setSelectedDate(null);
+                            }
+                        }}
+                    >
                         <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl animate-scale-in">
                             <div className="flex items-start justify-between border-b border-slate-200 px-4 sm:px-6 py-4 sm:py-5">
                                 <div>
@@ -781,7 +789,12 @@ export default function AdminEvents({
 
                 {/* DELETE CONFIRMATION MODAL */}
                 {eventToDelete && (
-                    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                    <div
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) setEventToDelete(null);
+                        }}
+                    >
                         <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-scale-in">
 
                             <h3 className="text-xl font-extrabold text-slate-900 mb-2">Delete this event?</h3>
@@ -811,7 +824,12 @@ export default function AdminEvents({
 
                 {/* LOGOUT CONFIRMATION MODAL */}
                 {isLogoutModalOpen && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) setIsLogoutModalOpen(false);
+                        }}
+                    >
                         <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-8 animate-scale-in text-center relative overflow-hidden">
                             <div className="absolute top-0 left-0 w-full h-2 bg-slate-800"></div>
 

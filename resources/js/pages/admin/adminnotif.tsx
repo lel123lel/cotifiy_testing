@@ -158,7 +158,12 @@ export default function AdminNotifications({
             </div>
 
             {isLogoutModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setIsLogoutModalOpen(false);
+                    }}
+                >
                     <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl sm:p-8">
                         <h2 className="text-2xl font-extrabold text-slate-900">Log Out?</h2>
                         <p className="mb-8 mt-2 text-sm text-slate-500">

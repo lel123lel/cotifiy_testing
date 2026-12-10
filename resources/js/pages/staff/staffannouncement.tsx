@@ -700,7 +700,14 @@ export default function StaffAnnouncements({
 
                 {/* REDESIGNED ANNOUNCEMENT EDITOR MODAL */}
                 {isEditorOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 sm:p-6 animate-fade-in" role="dialog" aria-modal="true">
+                    <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 sm:p-6 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) setIsEditorOpen(false);
+                        }}
+                        role="dialog"
+                        aria-modal="true"
+                    >
                         <div className="bg-white rounded-xl shadow-2xl w-full max-w-[1100px] h-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-in">
 
                             <Form
@@ -731,14 +738,14 @@ export default function StaffAnnouncements({
                                         <div className="flex-1 p-4 sm:p-6 space-y-6">
                                             <div>
                                                 <label htmlFor="title" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                                                    Title <span className="text-rose-500">*</span>
+                                                    Title {selectedCategory === 'Event' && <span className="text-rose-500">*</span>}
                                                 </label>
                                                 <input
                                                     type="text"
                                                     id="title"
                                                     name="title"
                                                     defaultValue={editingAnnouncement?.title ?? ''}
-                                                    required
+                                                    required={selectedCategory === 'Event'}
                                                     placeholder="Midterm Exam Schedule, 1st Semester"
                                                     className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:border-ctu-lightblue focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                                                 />
@@ -747,7 +754,7 @@ export default function StaffAnnouncements({
 
                                             <div>
                                                 <label htmlFor="body" className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">
-                                                    Details <span className="text-rose-500">*</span>
+                                                    Details {selectedCategory === 'Event' && <span className="text-rose-500">*</span>}
                                                 </label>
                                                 <div className="border border-slate-300 rounded-lg overflow-hidden flex flex-col focus-within:border-ctu-lightblue focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
                                                     <div className="flex flex-wrap items-center gap-3 px-3 py-2 bg-slate-50 border-b border-slate-200 text-slate-500">
@@ -766,7 +773,7 @@ export default function StaffAnnouncements({
                                                         name="body"
                                                         ref={bodyTextareaRef}
                                                         defaultValue={editingAnnouncement?.body ?? ''}
-                                                        required
+                                                        required={selectedCategory === 'Event'}
                                                         rows={8}
                                                         className="w-full p-4 text-sm focus:outline-none resize-none bg-white whitespace-pre-wrap"
                                                         placeholder="Write the announcement details..."
@@ -790,7 +797,7 @@ export default function StaffAnnouncements({
                                                     <div className="text-center p-4">
                                                         <i className="fa-solid fa-cloud-arrow-up mb-1.5 text-2xl text-slate-400"></i>
                                                         <p className="text-sm font-bold text-slate-700 mb-1">Choose images</p>
-                                                        <p className="text-[10px] text-slate-500">JPG, PNG, GIF or WebP · up to 5 MB each · multiple allowed</p>
+                                                        <p className="text-[10px] text-slate-500">JPG, PNG, GIF or WebP · up to 10 MB each · multiple allowed</p>
                                                     </div>
                                                     <input
                                                         ref={imagesInputRef}
@@ -1202,7 +1209,12 @@ export default function StaffAnnouncements({
 
                 {/* Delete Modal */}
                 {announcementToDelete && (
-                    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
+                    <div
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) setAnnouncementToDelete(null);
+                        }}
+                    >
                         <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-8 animate-scale-in text-center">
                             <div className="flex items-center justify-center w-16 h-16 rounded-full bg-red-50 mx-auto mb-5">
                                 <i className="fa-solid fa-triangle-exclamation text-red-500 text-2xl"></i>

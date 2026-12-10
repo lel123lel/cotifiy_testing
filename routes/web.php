@@ -234,6 +234,18 @@ Route::post('/admin/users/admins', [UserController::class, 'storeAdmin'])
 Route::post('/admin/users/staff', [UserController::class, 'storeStaff'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.users.staff.store');
+Route::put('/admin/admins/{adminUser}', [UserController::class, 'updateAdminAccount'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.admins.update');
+Route::delete('/admin/admins/{adminUser}', [UserController::class, 'destroyAdminAccount'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.admins.destroy');
+Route::put('/admin/staff/{staffUser}', [UserController::class, 'updateStaffAccount'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.staff.update');
+Route::delete('/admin/staff/{staffUser}', [UserController::class, 'destroyStaffAccount'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.staff.destroy');
 Route::put('/admin/users/{user}', [UserController::class, 'update'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.users.update');
