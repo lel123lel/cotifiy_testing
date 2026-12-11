@@ -2,10 +2,14 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 class StaffPasswordChangeApproved extends Notification
 {
+    use DeliversInAppNotification;
+
     public function __construct(
         private readonly string $changeUrl,
     ) {}
@@ -15,7 +19,7 @@ class StaffPasswordChangeApproved extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**
@@ -30,5 +34,15 @@ class StaffPasswordChangeApproved extends Notification
             'link' => $this->changeUrl,
             'type' => 'staff_password_change_approved',
         ];
+    }
+
+    public function toWebPush(object $notifiable, object $notification): WebPushMessage
+    {
+        return (new WebPushMessage)
+            ->title('Password change approved')
+            ->body('Your request was approved. Check your email for the secure password-change link.')
+            ->icon('/images/cotify-pwa-192.png')
+            ->badge('/images/cotify-pwa-192.png')
+            ->data(['url' => route('staff.settings')]);
     }
 }

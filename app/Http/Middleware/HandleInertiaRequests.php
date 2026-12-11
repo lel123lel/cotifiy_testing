@@ -52,6 +52,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'webPushPublicKey' => filled(config('webpush.vapid.subject'))
+                && filled(config('webpush.vapid.public_key'))
+                && filled(config('webpush.vapid.private_key'))
+                ? config('webpush.vapid.public_key')
+                : null,
             'auth' => [
                 'user' => $authUser,
             ],

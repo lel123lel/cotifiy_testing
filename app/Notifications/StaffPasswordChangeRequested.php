@@ -3,10 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\StaffUser;
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 class StaffPasswordChangeRequested extends Notification
 {
+    use DeliversInAppNotification;
+
     public function __construct(
         private readonly StaffUser $staff,
     ) {}
@@ -16,7 +20,7 @@ class StaffPasswordChangeRequested extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**
@@ -27,9 +31,19 @@ class StaffPasswordChangeRequested extends Notification
         return [
             'title' => 'Staff password change request',
             'message' => $this->staff->name.' ('.$this->staff->email.') requested permission to change their password.',
-            'office' => $this->staff->office?->name ?? 'Staff account',
+            'office' => data_get($this->staff, 'office.name', 'Staff account'),
             'link' => route('admin.staff', ['tab' => 'password-requests']),
             'type' => 'staff_password_change_request',
         ];
+    }
+
+    public function toWebPush(object $notifiable, object $notification): WebPushMessage
+    {
+        return (new WebPushMessage)
+            ->title('Staff password change request')
+            ->body('A staff member requested approval to change their password.')
+            ->icon('/images/cotify-pwa-192.png')
+            ->badge('/images/cotify-pwa-192.png')
+            ->data(['url' => route('admin.staff', ['tab' => 'password-requests'])]);
     }
 }

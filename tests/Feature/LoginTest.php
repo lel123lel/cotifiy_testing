@@ -3,6 +3,7 @@
 use App\Models\AdminUser;
 use App\Models\StaffUser;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 test('an admin can log in and is redirected to the admin page across requests', function () {
@@ -58,6 +59,95 @@ test('a staff user is redirected to the staff dashboard after login', function (
 
     $this->get(route('admin'))->assertRedirect(route('login'));
     $this->get(route('admin.users'))->assertRedirect(route('login'));
+});
+
+test('remember me creates a persistent login cookie for every portal role', function (string $role) {
+    [$account, $guard, $destination] = match ($role) {
+        'admin' => [
+            AdminUser::create([
+                'name' => 'Site Admin',
+                'email' => 'admin@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'admin',
+            route('admin'),
+        ],
+        'staff' => [
+            StaffUser::create([
+                'name' => 'Campus Staff',
+                'email' => 'staff@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'staff',
+            route('staff'),
+        ],
+        default => [
+            User::factory()->create([
+                'email' => 'student@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'web',
+            route('client.clientpage'),
+        ],
+    };
+
+    $response = $this->post(route('login.authenticate'), [
+        'email' => $account->email,
+        'password' => 'secret-password',
+        'remember' => true,
+    ]);
+
+    $response->assertRedirect($destination)
+        ->assertCookie(Auth::guard($guard)->getRecallerName());
+
+    expect($account->fresh()->getRememberToken())->not->toBeNull();
+})->with(['client', 'staff', 'admin']);
+
+test('authenticated users are redirected from the site entry', function (string $role) {
+    [$account, $guard, $destination] = match ($role) {
+        'admin' => [
+            AdminUser::create([
+                'name' => 'Site Admin',
+                'email' => 'admin@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'admin',
+            route('admin'),
+        ],
+        'staff' => [
+            StaffUser::create([
+                'name' => 'Campus Staff',
+                'email' => 'staff@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'staff',
+            route('staff'),
+        ],
+        default => [
+            User::factory()->create([
+                'email' => 'student@example.com',
+                'password' => Hash::make('secret-password'),
+            ]),
+            'web',
+            route('client.clientpage'),
+        ],
+    };
+
+    $this->actingAs($account, $guard)
+        ->get('/auth/login')
+        ->assertRedirect('/');
+
+    $this->get('/')
+        ->assertRedirect($destination);
+})->with(['client', 'staff', 'admin']);
+
+test('the legacy login URL forwards guests to the login page', function () {
+    $this->get('/auth/login')
+        ->assertRedirect('/');
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('auth/login'));
 });
 
 test('successful client logins do not count toward the failed login limit', function () {

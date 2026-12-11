@@ -5,10 +5,13 @@ namespace App\Notifications;
 use App\Models\AdminUser;
 use App\Models\Announcement;
 use App\Models\User;
+use App\Notifications\Concerns\DeliversInAppNotification;
 use Illuminate\Notifications\Notification;
 
 class AnnouncementDiscussionNotification extends Notification
 {
+    use DeliversInAppNotification;
+
     public function __construct(
         public readonly Announcement $announcement,
         public readonly User $commenter,
@@ -20,7 +23,7 @@ class AnnouncementDiscussionNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail', ...$this->webPushChannels()];
     }
 
     /**

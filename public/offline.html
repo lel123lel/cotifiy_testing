@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f172a">
+    <title>Offline | Cotify</title>
+    <link rel="icon" type="image/png" href="/cotify-favicon.png">
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        body {
+            display: grid;
+            min-height: 100vh;
+            margin: 0;
+            place-items: center;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        main {
+            width: min(100%, 28rem);
+            padding: 2.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 1.5rem;
+            background: white;
+            text-align: center;
+            box-shadow: 0 20px 50px -24px #0f172a33;
+        }
+
+        img {
+            width: 5rem;
+            height: 5rem;
+            object-fit: contain;
+        }
+
+        h1 {
+            margin: 1.25rem 0 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        p {
+            margin: 0;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.75rem;
+            background: #0f172a;
+            color: white;
+            font-weight: 700;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="/images/cotify-pwa-192.png" alt="Cotify">
+        <h1>You’re offline</h1>
+        <p>Reconnect to the internet to continue using Cotify. Your account pages and private data are not stored for offline access.</p>
+        <a href="/">Try again</a>
+    </main>
+</body>
+</html>

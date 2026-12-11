@@ -14,14 +14,15 @@ use App\Http\Controllers\Client\ChatbotController;
 use App\Http\Controllers\Client\ClientAccountController;
 use App\Http\Controllers\Client\ClientPageController;
 use App\Http\Controllers\Client\StudentIdVerificationController;
+use App\Http\Controllers\NotificationSubscriptionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
-Route::inertia('/', 'auth/login')->name('home');
+Route::get('/', [LoginController::class, 'show'])->name('home');
 Route::inertia('/announcementpage', 'announcementpage')->name('announcementpage');
-Route::inertia('/auth/login', 'auth/login')->name('login');
+Route::redirect('/auth/login', '/')->name('login');
 Route::inertia('/auth/register', 'auth/register')->name('register');
 Route::inertia('/auth/verify-email', 'auth/verify-email')->name('verification.notice');
 Route::get('/client/id-verification', [StudentIdVerificationController::class, 'show'])
@@ -85,6 +86,12 @@ Route::post('/client/notifications/mark-all-read', [ClientAccountController::cla
 Route::delete('/client/notifications', [ClientAccountController::class, 'clearNotifications'])
     ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
     ->name('client.notifications.clear');
+Route::post('/client/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'store'])
+    ->middleware(['auth:web', 'private-cache', 'student-id-verified', 'throttle:10,1'])
+    ->name('client.notifications.push-subscriptions.store');
+Route::delete('/client/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
+    ->middleware(['auth:web', 'private-cache', 'student-id-verified', 'throttle:10,1'])
+    ->name('client.notifications.push-subscriptions.destroy');
 Route::get('/client/announcements/{announcement}', [ClientPageController::class, 'show'])
     ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
     ->name('client.announcements.show');
@@ -157,6 +164,12 @@ Route::post('/staff/notifications/mark-all-read', [StaffNotificationController::
 Route::delete('/staff/notifications', [StaffNotificationController::class, 'clear'])
     ->middleware(['auth:staff', 'private-cache'])
     ->name('staff.notifications.clear');
+Route::post('/staff/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'store'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:10,1'])
+    ->name('staff.notifications.push-subscriptions.store');
+Route::delete('/staff/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
+    ->middleware(['auth:staff', 'private-cache', 'throttle:10,1'])
+    ->name('staff.notifications.push-subscriptions.destroy');
 Route::get('/admin/announcements', [AnnouncementController::class, 'announcements'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.announcements.index');
@@ -175,6 +188,12 @@ Route::post('/admin/notifications/mark-all-read', [AdminNotificationController::
 Route::delete('/admin/notifications', [AdminNotificationController::class, 'clear'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.notifications.clear');
+Route::post('/admin/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'store'])
+    ->middleware(['auth:admin', 'private-cache', 'throttle:10,1'])
+    ->name('admin.notifications.push-subscriptions.store');
+Route::delete('/admin/notifications/push-subscriptions', [NotificationSubscriptionController::class, 'destroy'])
+    ->middleware(['auth:admin', 'private-cache', 'throttle:10,1'])
+    ->name('admin.notifications.push-subscriptions.destroy');
 Route::post('/admin/announcements/{announcement}/comments', [AdminAnnouncementDiscussionController::class, 'storeAnnouncementComment'])
     ->middleware(['auth:admin', 'private-cache', 'throttle:20,1'])
     ->name('admin.announcements.comments.store');
