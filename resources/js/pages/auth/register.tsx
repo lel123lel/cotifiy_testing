@@ -214,7 +214,7 @@ export default function Register() {
                     <div className="absolute top-[85%] right-[10%] w-56 h-2 bg-gradient-to-r from-transparent via-blue-600/25 to-transparent rounded-full shape-move-1"></div>
                 </div>
 
-                {/* LEFT SIDE: Info Panel (Redesigned) */}
+                {/* LEFT SIDE: Info Panel */}
                 <div className="hidden lg:flex w-1/2 bg-slate-900 text-white flex-col justify-center px-16 relative overflow-hidden z-10 border-r border-slate-200 shadow-2xl">
                     <div className="absolute inset-0 z-0 overflow-hidden">
                         <img 
@@ -278,22 +278,14 @@ export default function Register() {
 
                 {/* RIGHT SIDE: Register Form (Scrollable) */}
                 <div className="w-full lg:w-1/2 flex flex-col relative z-10 max-h-screen overflow-y-auto no-scrollbar">
+                    
                     <div className="flex-1 flex items-center justify-center p-4 sm:p-12 py-12 sm:py-16">
                         <div 
-                            className={`w-full max-w-lg rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative transition-all duration-1000 ease-out delay-150 ${
+                            className={`w-full max-w-lg rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.3)] relative overflow-hidden transition-all duration-1000 ease-out delay-150 ${
                                 isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
                             }`}
                         >
-                            <Link
-                                href="/"
-                                aria-label="Back to home"
-                                className="absolute -top-5 -left-1 sm:-top-6 sm:-left-6 w-11 h-11 flex items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm z-30 group focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                title="Back to Home"
-                            >
-                                <i className="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"></i>
-                            </Link>
-
-                            <div className="absolute inset-0 z-0 overflow-hidden rounded-3xl">
+                            <div className="absolute inset-0 z-0">
                                 <img 
                                     src="/images/download.jpg" 
                                     alt="Card Background" 
@@ -304,7 +296,8 @@ export default function Register() {
 
                             <div className="relative z-10 p-8 sm:p-10 border border-white/10 rounded-3xl">
                                 
-                                <div className="flex lg:hidden items-center mb-10">
+                                {/* MOBILE LOGO */}
+                                <div className="flex lg:hidden items-center mb-6">
                                     <img 
                                         src="/images/3rdLogo.png" 
                                         alt="Cotify Logo" 
@@ -316,8 +309,21 @@ export default function Register() {
                                     </div>
                                 </div>
 
-                                <h2 className="text-3xl font-extrabold text-white mb-2">Create an Account</h2>
-                                <p className="text-sm font-medium text-slate-300 mb-8">Fill in the details below to get started.</p>
+                                {/* REDESIGNED HEADER: Back button and Title side-by-side */}
+                                <div className="flex items-center gap-4 mb-2 mt-2 lg:mt-0">
+                                    <Link 
+                                        href="/" 
+                                        aria-label="Back to home"
+                                        className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 border border-slate-600 text-slate-300 shadow-lg transition-all hover:-translate-x-1 hover:border-blue-500/50 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-900" 
+                                        title="Back to Home"
+                                    >
+                                        <div className="absolute inset-0 rounded-2xl bg-blue-500/0 transition-colors group-hover:bg-blue-500/10"></div>
+                                        <i className="fa-solid fa-arrow-left text-sm relative z-10"></i>
+                                    </Link>
+                                    <h2 className="text-3xl font-black text-white tracking-tight">Create an Account</h2>
+                                </div>
+                                
+                                <p className="text-sm font-medium text-slate-300 mb-8 ml-1">Fill in the details below to get started.</p>
 
                                 <Form method="POST" action="/register" className="space-y-5">
                                     {({ errors, processing }) => (
