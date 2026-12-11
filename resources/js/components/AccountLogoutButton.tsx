@@ -55,7 +55,7 @@ export default function AccountLogoutButton({
     };
 
     return (
-        <span className="relative inline-flex">
+        <span className="relative inline-flex flex-1">
             <button type="button" onClick={() => void logOut()} disabled={isBusy} className={className}>
                 {isBusy ? 'Logging out…' : children}
             </button>

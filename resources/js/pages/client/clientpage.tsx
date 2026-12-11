@@ -546,7 +546,7 @@ export default function ClientHome({
                                                 <div
                                                     key={ann.id}
                                                     onClick={() => router.visit(`/client/announcements/${ann.id}`)}
-                                                    className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md cursor-pointer group ${urgency.bgTint}`}
+                                                    className={`mx-auto w-full max-w-3xl flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md cursor-pointer group ${urgency.bgTint}`}
                                                 >
                                                     {/* Heatmap Top Border */}
                                                     <div className={`h-1.5 w-full ${urgency.bannerColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
@@ -884,7 +884,7 @@ function FeedGallery({
     if (images.length === 1) {
         return (
             <div
-                className="w-full aspect-square bg-slate-900 relative overflow-hidden flex items-center justify-center cursor-zoom-in"
+                className="w-full aspect-[4/3] bg-slate-900 relative overflow-hidden flex items-center justify-center cursor-zoom-in"
                 onClick={(e) => { e.stopPropagation(); onOpen(0); }}
             >
                 <img
