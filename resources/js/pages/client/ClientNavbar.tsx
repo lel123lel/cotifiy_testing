@@ -82,13 +82,18 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
                 .animate-scale-in { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
             `}</style>
 
+            {/* 
+              FIXED OVERLAP: 
+              Changed from 'fixed top-5 left-6' to 'absolute top-4 left-4' 
+              and ensured it has a high z-index to sit above the page but below the sidebar itself.
+            */}
             {!isOpen && (
                 <button
                     type="button"
                     onClick={() => setIsOpen(true)}
                     aria-label="Open sidebar"
                     aria-expanded={false}
-                    className="fixed top-5 left-6 z-50 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:hidden"
+                    className="absolute top-4 left-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 md:hidden shadow-sm"
                 >
                     <i className="fa-solid fa-bars" aria-hidden="true" />
                 </button>
@@ -117,20 +122,19 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
                         collapseTimeout.current = null;
                     }, 120);
                 }}
-                className={`bg-ctu-dark absolute z-40 flex h-full shrink-0 flex-col justify-between shadow-2xl transition-all duration-300 ease-in-out md:relative
+                className={`bg-ctu-dark absolute z-50 flex h-full shrink-0 flex-col justify-between shadow-2xl transition-all duration-300 ease-in-out md:relative
                     ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
                     w-64 ${isExpanded ? 'md:w-64' : 'md:w-20'}`}
             >
                 <div className="flex min-h-0 flex-1 flex-col">
                     
-                    {/* LOGO SECTION - Made Bigger for Both Mobile & Desktop */}
+                    {/* LOGO SECTION */}
                     <div className="flex h-24 items-center justify-center border-b border-slate-800/50">
                         <Link
                             href="/client"
                             aria-label="Cotify Home"
                             className="flex h-full w-full items-center"
                         >
-                            {/* Fixed-width wrapper keeps the logo stationary as the sidebar expands. */}
                             <div className="flex h-full w-20 shrink-0 items-center justify-center">
                                 <img
                                     src="/images/3rdLogo.png"
@@ -139,7 +143,6 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
                                 />
                             </div>
                             
-                            {/* Text Wrapper */}
                             <div className={`flex-none overflow-hidden whitespace-nowrap transition-[width,margin,opacity] duration-300 ease-in-out ${isExpanded ? 'ml-2 w-40 opacity-100' : 'ml-0 w-0 opacity-0'}`}>
                                 <div className="text-white">
                                     <h1 className="text-xl leading-tight font-extrabold tracking-tight">Cotify</h1>
@@ -245,7 +248,7 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
                 <button
                     type="button"
                     aria-label="Close sidebar"
-                    className="animate-fade-in fixed inset-0 z-30 bg-slate-900/60 backdrop-blur-sm md:hidden"
+                    className="animate-fade-in fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm md:hidden"
                     onClick={() => setIsOpen(false)}
                 />
             )}
