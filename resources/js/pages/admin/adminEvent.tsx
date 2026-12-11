@@ -100,7 +100,7 @@ export default function AdminEvents({
     const eventForm = useForm<EventFormData>({
         title: '',
         category: 'Event',
-        posted_by: staffDepartment ?? (staffMode ? "Registrar's Office" : 'Admin'),
+        posted_by: staffMode ? staffName : 'Admin',
         body: '',
         event_date: '',
         event_end_date: '',
@@ -121,7 +121,7 @@ export default function AdminEvents({
         eventForm.setData({
             title: event?.title ?? '',
             category: 'Event',
-            posted_by: staffDepartment ?? event?.posted_by ?? (staffMode ? "Registrar's Office" : 'Admin'),
+            posted_by: staffMode ? staffName : event?.posted_by ?? 'Admin',
             body: event?.body ?? '',
             event_date: event?.date ?? selectedDate ?? '',
             event_end_date: event?.end_date ?? event?.date ?? selectedDate ?? '',
@@ -509,7 +509,7 @@ export default function AdminEvents({
                                             required
                                             maxLength={255}
                                             value={eventForm.data.posted_by}
-                                            readOnly={staffMode && staffDepartment !== null}
+                                            readOnly={staffMode}
                                             onChange={(e) => eventForm.setData('posted_by', e.target.value)}
                                             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-ctu-lightblue focus:outline-none"
                                         />

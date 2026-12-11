@@ -997,8 +997,8 @@ export default function StaffAnnouncements({
                                                     id="posted_by"
                                                     type="text"
                                                     name="posted_by"
-                                                    defaultValue={staffDepartment ?? editingAnnouncement?.posted_by ?? "Registrar's Office"}
-                                                    readOnly={staffDepartment !== null}
+                                                    defaultValue={staffName}
+                                                    readOnly
                                                     required
                                                     maxLength={255}
                                                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-ctu-lightblue"

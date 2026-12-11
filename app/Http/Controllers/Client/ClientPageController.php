@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,17 @@ use Inertia\Response;
 
 class ClientPageController extends Controller
 {
+    public function calendar(): Response
+    {
+        $calendarPath = SystemSetting::ctuCalendarPath();
+
+        return Inertia::render('client/ctuCalendar', [
+            'calendarUrl' => $calendarPath !== null
+                ? Storage::disk('public')->url($calendarPath)
+                : null,
+        ]);
+    }
+
     public function __invoke(Request $request): Response
     {
         Announcement::archiveExpiredUrgent();

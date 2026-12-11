@@ -28,4 +28,19 @@ class SystemSetting extends Model
             ['value' => $enabled ? '1' : '0'],
         );
     }
+
+    public static function ctuCalendarPath(): ?string
+    {
+        return static::query()
+            ->whereKey('ctu_calendar_path')
+            ->value('value');
+    }
+
+    public static function setCtuCalendarPath(string $path): void
+    {
+        static::query()->updateOrCreate(
+            ['key' => 'ctu_calendar_path'],
+            ['value' => $path],
+        );
+    }
 }

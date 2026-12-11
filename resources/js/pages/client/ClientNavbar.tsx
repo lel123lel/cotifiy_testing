@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ClientChatbot from './ClientChatbot';
 import AccountLogoutButton from '../../components/AccountLogoutButton';
 
-type ClientNavPage = 'home' | 'events' | 'saved' | 'profile';
+type ClientNavPage = 'home' | 'events' | 'saved' | 'ctu-calendar' | 'profile';
 
 let isClientSidebarHovered = false;
 let isClientSidebarNavigationPending = false;
@@ -71,6 +71,7 @@ export default function ClientNavbar({ activePage, announcementTitle }: ClientNa
         { label: 'Home', href: '/client', page: 'home', icon: 'fa-solid fa-house' },
         { label: 'Events', href: '/client/events', page: 'events', icon: 'fa-regular fa-calendar' },
         { label: 'Saved', href: '/client/saved', page: 'saved', icon: 'fa-regular fa-bookmark' },
+        { label: 'CTU Calendar', href: '/client/ctu-calendar', page: 'ctu-calendar', icon: 'fa-solid fa-calendar-days' },
     ];
 
     return (

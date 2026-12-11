@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AnnouncementDiscussionController as AdminAnnouncementDiscussionController;
+use App\Http\Controllers\Admin\CtuCalendarController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffNotificationController;
 use App\Http\Controllers\Admin\StaffPasswordChangeController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Client\ClientAccountController;
 use App\Http\Controllers\Client\ClientPageController;
 use App\Http\Controllers\Client\StudentIdVerificationController;
 use App\Http\Controllers\NotificationSubscriptionController;
+use App\Http\Controllers\Staff\StaffCalendarController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -34,6 +36,9 @@ Route::post('/client/id-verification/resubmit', [StudentIdVerificationController
 Route::get('/client/clientpage', ClientPageController::class)
     ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
     ->name('client.clientpage');
+Route::get('/client/ctu-calendar', [ClientPageController::class, 'calendar'])
+    ->middleware(['auth:web', 'private-cache', 'student-id-verified'])
+    ->name('client.ctu-calendar');
 Route::post('/client/chat', ChatbotController::class)
     ->middleware(['auth:web', 'student-id-verified', 'throttle:10,1'])
     ->name('client.chat');
@@ -116,6 +121,9 @@ Route::get('/staff/announcements', [AnnouncementController::class, 'staffAnnounc
 Route::get('/staff/events', [AnnouncementController::class, 'staffEvents'])
     ->middleware(['auth:staff', 'private-cache'])
     ->name('staff.events');
+Route::get('/staff/ctu-calendar', [StaffCalendarController::class, 'index'])
+    ->middleware(['auth:staff', 'private-cache'])
+    ->name('staff.ctu-calendar');
 Route::post('/staff/announcements/{announcement}/comments', [AdminAnnouncementDiscussionController::class, 'storeStaffAnnouncementComment'])
     ->middleware(['auth:staff', 'private-cache', 'throttle:20,1'])
     ->name('staff.announcements.comments.store');
@@ -182,6 +190,12 @@ Route::get('/admin/announcements', [AnnouncementController::class, 'announcement
 Route::get('/admin/events', [AnnouncementController::class, 'events'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.events');
+Route::get('/admin/ctu-calendar', [CtuCalendarController::class, 'index'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.ctu-calendar');
+Route::post('/admin/ctu-calendar', [CtuCalendarController::class, 'store'])
+    ->middleware(['auth:admin', 'private-cache'])
+    ->name('admin.ctu-calendar.store');
 Route::post('/admin/notifications/{notification}/read', [AdminNotificationController::class, 'markRead'])
     ->middleware(['auth:admin', 'private-cache'])
     ->name('admin.notifications.read');

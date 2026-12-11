@@ -126,7 +126,7 @@ test('an admin can view staff accounts from the staff page', function () {
             ->component('admin/adminstaff')
             ->where('currentAdminId', $admin->id)
             ->has('adminUsers', 1)
-            ->where('departments', CollegeDepartment::allDepartments())
+            ->where('departments', [...CollegeDepartment::allDepartments(), 'CTU Department', 'Organization'])
             ->where('adminUsers.0.id', $admin->id)
             ->where('adminUsers.0.name', 'Site Admin')
             ->missing('adminUsers.0.password')
@@ -225,16 +225,27 @@ test('an admin can add a staff user with a password without granting admin or st
             'email' => 'NEW-STAFF@example.com',
             'password' => 'a-strong-password',
             'password_confirmation' => 'a-strong-password',
-            'department' => 'College of Technology',
+            'department' => 'CTU Department',
         ])
         ->assertRedirect();
 
     $staff = StaffUser::query()->where('email', 'new-staff@example.com')->firstOrFail();
     expect($staff->name)->toBe('New Staff')
-        ->and($staff->office->name)->toBe('College of Technology')
+        ->and($staff->office->name)->toBe('CTU Department')
         ->and(Hash::check('a-strong-password', $staff->password))->toBeTrue()
         ->and(AdminUser::query()->count())->toBe(1)
         ->and(User::query()->count())->toBe(0);
+
+    $this->post(route('admin.users.staff.store'), [
+        'name' => 'Organization Staff',
+        'email' => 'organization-staff@example.com',
+        'password' => 'a-strong-password',
+        'password_confirmation' => 'a-strong-password',
+        'department' => 'Organization',
+    ])->assertRedirect();
+
+    expect(StaffUser::query()->where('email', 'organization-staff@example.com')->firstOrFail()->office->name)
+        ->toBe('Organization');
 });
 
 test('staff creation requires a supported department', function () {

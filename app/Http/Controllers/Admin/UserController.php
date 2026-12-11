@@ -29,6 +29,8 @@ class UserController extends Controller
 
     private const LEGACY_STUDENT_COURSES = ['BSCS', 'BSIS', 'ACT'];
 
+    private const ADDITIONAL_STAFF_DEPARTMENTS = ['CTU Department', 'Organization'];
+
     public function index(Request $request): Response
     {
         return Inertia::render('admin/users', [
@@ -193,7 +195,10 @@ class UserController extends Controller
         return Inertia::render('admin/adminstaff', [
             'activeTab' => $request->query('tab') === 'password-requests' ? 'password-requests' : 'accounts',
             'currentAdminId' => $request->user('admin')->id,
-            'departments' => CollegeDepartment::allDepartments(),
+            'departments' => [
+                ...CollegeDepartment::allDepartments(),
+                ...self::ADDITIONAL_STAFF_DEPARTMENTS,
+            ],
             'adminUsers' => AdminUser::query()
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'created_at']),
@@ -270,7 +275,14 @@ class UserController extends Controller
                 Rule::unique(StaffUser::class),
             ],
             'password' => ['required', 'string', Password::default(), 'confirmed'],
-            'department' => ['required', 'string', Rule::in(CollegeDepartment::allDepartments())],
+            'department' => [
+                'required',
+                'string',
+                Rule::in([
+                    ...CollegeDepartment::allDepartments(),
+                    ...self::ADDITIONAL_STAFF_DEPARTMENTS,
+                ]),
+            ],
         ]);
 
         $office = Office::firstOrCreate(['name' => $validated['department']]);

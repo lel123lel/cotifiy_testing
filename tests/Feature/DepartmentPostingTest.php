@@ -26,7 +26,7 @@ test('a linked staff account can only publish and edit posts under its office', 
         ->assertRedirect();
 
     $announcement = Announcement::query()->where('title', 'Office update')->firstOrFail();
-    expect($announcement->posted_by)->toBe("Registrar's Office");
+    expect($announcement->posted_by)->toBe('Registrar Staff');
 
     $this->get(route('staff.announcements.index'))
         ->assertInertia(fn (Assert $page) => $page
@@ -39,5 +39,5 @@ test('a linked staff account can only publish and edit posts under its office', 
         'body' => 'Updated by the registrar.',
     ])->assertRedirect();
 
-    expect($announcement->fresh()->posted_by)->toBe("Registrar's Office");
+    expect($announcement->fresh()->posted_by)->toBe('Registrar Staff');
 });

@@ -11,7 +11,7 @@ function rememberStaffPointerPosition(event: { clientX: number; clientY: number 
 }
 
 interface StaffSidebarProps {
-    activePage: 'dashboard' | 'announcements' | 'events' | 'notifications' | 'settings';
+    activePage: 'dashboard' | 'announcements' | 'events' | 'ctu-calendar' | 'notifications' | 'settings';
     isOpen: boolean;
     onClose: () => void;
     userName?: string;
@@ -60,6 +60,7 @@ export default function StaffSidebar({
         { href: '/staff', label: 'Dashboard', icon: 'fa-solid fa-house', id: 'dashboard' },
         { href: '/staff/announcements', label: 'Announcements', icon: 'fa-solid fa-bullhorn', id: 'announcements' },
         { href: '/staff/events', label: 'Events', icon: 'fa-regular fa-calendar', id: 'events' },
+        { href: '/staff/ctu-calendar', label: 'CTU CALENDAR', icon: 'fa-solid fa-calendar-days', id: 'ctu-calendar' },
     ];
 
     return (

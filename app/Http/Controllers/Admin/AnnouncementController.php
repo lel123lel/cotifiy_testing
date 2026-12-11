@@ -352,7 +352,8 @@ class AnnouncementController extends Controller
     {
         $isDraft = $request->input('status') === 'Draft';
         $isUrgent = $request->boolean('is_urgent');
-        $staffDepartment = $request->user('staff')?->office?->name;
+        $staffUser = $request->user('staff');
+        $isStaffPost = $staffUser instanceof StaffUser;
         $category = $request->input('category');
         $eventEndDateRules = ['nullable', 'date'];
         if ($request->filled('event_date')) {
@@ -369,7 +370,7 @@ class AnnouncementController extends Controller
         $validated = $request->validate([
             'title' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
-            'posted_by' => [$isDraft || $staffDepartment !== null ? 'nullable' : 'required', 'string', 'max:255'],
+            'posted_by' => [$isDraft || $isStaffPost ? 'nullable' : 'required', 'string', 'max:255'],
             'body' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string'],
             'status' => ['nullable', Rule::in(['Draft', 'Published'])],
             'department_only' => ['sometimes', 'boolean'],
@@ -392,7 +393,7 @@ class AnnouncementController extends Controller
         $validated['title'] = ($validated['title'] ?? '') ?: ($isDraft ? 'Untitled draft' : 'Untitled announcement');
         $validated['category'] = $validated['category'] ?: 'General';
         $postedByFallback = ($validated['posted_by'] ?? '') ?: ($request->user('staff')->name ?? $request->user('admin')->name ?? 'Staff');
-        $validated['posted_by'] = $staffDepartment ?? $postedByFallback;
+        $validated['posted_by'] = $staffUser?->name ?? $postedByFallback;
         $validated['body'] = $validated['body'] ?? '';
         $galleryEnabled = $validated['category'] === 'Event' && $request->boolean('gallery_enabled');
         if ($request->boolean('gallery_enabled') && $validated['category'] !== 'Event') {
@@ -405,7 +406,6 @@ class AnnouncementController extends Controller
         $targetDepartment = $this->resolveTargetDepartment($request, null);
         unset($validated['department_only']);
         unset($validated['target_department']);
-        $isStaffPost = $request->user('staff') instanceof StaffUser;
         $requiresApproval = $isStaffPost && ! $isDraft;
         $validated['status'] = $isDraft ? 'Draft' : ($requiresApproval ? 'Pending Approval' : 'Published');
         $validated['is_urgent'] = $isUrgent;
@@ -471,7 +471,8 @@ class AnnouncementController extends Controller
         $isUrgent = $request->has('is_urgent')
             ? $request->boolean('is_urgent')
             : (bool) $announcement->is_urgent;
-        $staffDepartment = $request->user('staff')?->office?->name;
+        $staffUser = $request->user('staff');
+        $isStaffPost = $staffUser instanceof StaffUser;
         $eventEndDateRules = ['nullable', 'date'];
         if ($request->filled('event_date')) {
             $eventEndDateRules[] = 'after_or_equal:event_date';
@@ -479,7 +480,7 @@ class AnnouncementController extends Controller
         $validated = $request->validate([
             'title' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string', 'max:255'],
             'category' => [$isDraft ? 'nullable' : 'required', Rule::in(['General', 'Academic', 'Event', 'Service'])],
-            'posted_by' => [$isDraft || $staffDepartment !== null ? 'nullable' : 'required', 'string', 'max:255'],
+            'posted_by' => [$isDraft || $isStaffPost ? 'nullable' : 'required', 'string', 'max:255'],
             'body' => [$isDraft ? 'nullable' : Rule::requiredIf($category === 'Event'), 'string'],
             'status' => ['sometimes', Rule::in(['Draft', 'Published'])],
             'department_only' => ['sometimes', 'boolean'],
@@ -509,7 +510,7 @@ class AnnouncementController extends Controller
         $validated['title'] = ($validated['title'] ?? '') ?: ($isDraft ? 'Untitled draft' : 'Untitled announcement');
         $validated['category'] = $validated['category'] ?: 'General';
         $postedByFallback = ($validated['posted_by'] ?? '') ?: ($request->user('staff')->name ?? $request->user('admin')->name ?? 'Staff');
-        $validated['posted_by'] = $staffDepartment ?? $postedByFallback;
+        $validated['posted_by'] = $staffUser?->name ?? $postedByFallback;
         $validated['body'] = $validated['body'] ?? '';
         $validated['status'] = $request->input('status', $announcement->status ?? 'Published');
         $galleryEnabled = $validated['category'] === 'Event' && $request->boolean(
