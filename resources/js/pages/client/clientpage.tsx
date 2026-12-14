@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ClientNotificationDropdown from './ClientNotificationDropdown';
 import ClientNavbar from './ClientNavbar';
 import AnnouncementImageGallery from '../functions/announcementimagegallery';
+import { formatTime12Hour } from '../announcementUtils';
 
 interface Announcement {
     id: number;
@@ -192,6 +193,10 @@ function getAnnouncementImages(ann: Announcement): string[] {
     return [];
 }
 
+function getCalendarDateKey(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export default function ClientHome({
     announcements = [],
     upcomingEvents = [],
@@ -297,11 +302,15 @@ export default function ClientHome({
         });
 
         result = result.sort((a, b) => {
+            if (sortBy === 'az') {
+                return a.title.localeCompare(b.title) || b.id - a.id;
+            }
+
+            const dateDifference = new Date(a.date).getTime() - new Date(b.date).getTime();
+            if (sortBy === 'oldest') return dateDifference || a.id - b.id;
+
             if (a.is_urgent !== b.is_urgent) return a.is_urgent ? -1 : 1;
-            if (sortBy === 'newest') return new Date(b.date).getTime() - new Date(a.date).getTime();
-            if (sortBy === 'oldest') return new Date(a.date).getTime() - new Date(b.date).getTime();
-            if (sortBy === 'az') return a.title.localeCompare(b.title);
-            return 0;
+            return -dateDifference || b.id - a.id;
         });
 
         return result;
@@ -343,13 +352,13 @@ export default function ClientHome({
             year: 'numeric',
         });
 
-    const formatTime = (time: string | null) =>
-        time
-            ? new Date(`1970-01-01T${time}`).toLocaleTimeString(undefined, {
-                  hour: 'numeric',
-                  minute: '2-digit',
-              })
-            : '';
+    const formatEventTimeRange = (event: Announcement) => {
+        const startTime = formatTime12Hour(event.start_time);
+        const endTime = formatTime12Hour(event.end_time);
+
+        if (!startTime) return '';
+        return endTime ? `${startTime} – ${endTime}` : startTime;
+    };
 
     const calendarWeekStart = new Date(
         calendarDate.getFullYear(),
@@ -364,9 +373,16 @@ export default function ClientHome({
     const calendarWeekEnd = calendarWeekDays[6];
     const todayKey = `${currentTime.getFullYear()}-${String(currentTime.getMonth() + 1).padStart(2, '0')}-${String(currentTime.getDate()).padStart(2, '0')}`;
     const eventsByDate = visibleUpcomingEvents.reduce<Record<string, Announcement[]>>((groupedEvents, event) => {
-        if (event.event_date) {
-            groupedEvents[event.event_date] = [...(groupedEvents[event.event_date] ?? []), event];
+        if (!event.event_date) return groupedEvents;
+
+        const eventEndDate = event.event_end_date || event.event_date;
+        for (const date of calendarWeekDays) {
+            const dateKey = getCalendarDateKey(date);
+            if (event.event_date <= dateKey && dateKey <= eventEndDate) {
+                groupedEvents[dateKey] = [...(groupedEvents[dateKey] ?? []), event];
+            }
         }
+
         return groupedEvents;
     }, {});
 
@@ -448,7 +464,10 @@ export default function ClientHome({
                                         />
                                     </label>
                                     <div className="relative shrink-0 sort-dropdown-container">
-                                        <button 
+                                        <button
+                                            type="button"
+                                            aria-expanded={isSortOpen}
+                                            aria-haspopup="menu"
                                             onClick={() => setIsSortOpen(!isSortOpen)}
                                             className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1"
                                         >
@@ -456,10 +475,10 @@ export default function ClientHome({
                                             <i className={`fa-solid fa-chevron-down text-[10px] ${isSortOpen ? 'rotate-180' : ''}`}></i>
                                         </button>
                                         {isSortOpen && (
-                                            <div className="absolute right-0 top-full mt-2 w-32 rounded-xl bg-white shadow-lg ring-1 ring-black/5 animate-fade-in z-30">
-                                                <button onClick={() => { setSortBy('newest'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Newest First</button>
-                                                <button onClick={() => { setSortBy('oldest'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Oldest First</button>
-                                                <button onClick={() => { setSortBy('az'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Title (A-Z)</button>
+                                            <div role="menu" className="absolute right-0 top-full mt-2 w-32 rounded-xl bg-white shadow-lg ring-1 ring-black/5 animate-fade-in z-30">
+                                                <button type="button" role="menuitem" onClick={() => { setSortBy('newest'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Newest First</button>
+                                                <button type="button" role="menuitem" onClick={() => { setSortBy('oldest'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Oldest First</button>
+                                                <button type="button" role="menuitem" onClick={() => { setSortBy('az'); setIsSortOpen(false); }} className="block w-full px-4 py-2 text-left text-xs font-bold hover:bg-slate-50">Title (A-Z)</button>
                                             </div>
                                         )}
                                     </div>
@@ -586,17 +605,17 @@ export default function ClientHome({
                                                     <div className={`h-1.5 w-full ${urgency.bannerColor} ${urgency.pulse ? 'animate-pulse-urgent' : ''}`} />
 
                                                     {/* Social Header */}
-                                                    <div className="flex items-start justify-between p-4 pb-2">
-                                                        <div className="flex items-center gap-3">
+                                                    <div className="flex items-start justify-between gap-2 p-4 pb-2">
+                                                        <div className="flex min-w-0 flex-1 items-center gap-3">
                                                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 font-bold">
                                                                 {ann.posted_by_office.charAt(0).toUpperCase()}
                                                             </div>
-                                                            <div>
-                                                                <div className="flex items-center gap-1">
-                                                                    <h4 className="text-sm font-bold text-slate-900 hover:underline">
+                                                            <div className="min-w-0">
+                                                                <div className="flex min-w-0 items-center gap-1">
+                                                                    <h4 className="min-w-0 truncate text-sm font-bold text-slate-900 hover:underline">
                                                                         {ann.posted_by_office}
                                                                     </h4>
-                                                                    <i className="fa-solid fa-circle-check text-[12px] text-blue-500" title="Verified"></i>
+                                                                    <i className="fa-solid fa-circle-check shrink-0 text-[12px] text-blue-500" title="Verified" aria-label="Verified"></i>
                                                                 </div>
                                                                 <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                                                                     <span>{formatDate(ann.date)}</span>
@@ -605,7 +624,7 @@ export default function ClientHome({
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex shrink-0 items-center gap-2">
                                                             <span className={`rounded px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest ${urgency.badgeBg} ${urgency.badgeText} border ${urgency.badgeBorder}`}>
                                                                 {urgency.label}
                                                             </span>
@@ -674,7 +693,7 @@ export default function ClientHome({
                                         </div>
                                         <div className="divide-y divide-slate-100">
                                             {calendarWeekDays.map((date) => {
-                                                const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                                                const dateKey = getCalendarDateKey(date);
                                                 const isToday = dateKey === todayKey;
                                                 const dayEvents = eventsByDate[dateKey] ?? [];
 
@@ -697,7 +716,7 @@ export default function ClientHome({
                                                                                 {event.title}
                                                                             </span>
                                                                             <span className="block truncate text-[9px] font-medium leading-tight text-slate-500">
-                                                                                {[formatTime(event.start_time), event.location].filter(Boolean).join(' · ')}
+                                                                                {[formatEventTimeRange(event), event.location].filter(Boolean).join(' · ')}
                                                                             </span>
                                                                         </Link>
                                                                     ))}
@@ -743,7 +762,7 @@ export default function ClientHome({
                                                             </span>
                                                         )}
                                                         <p className="text-[11px] font-semibold text-slate-500">
-                                                            {formatTime(event.start_time)} · {event.location}
+                                                            {[formatEventTimeRange(event), event.location].filter(Boolean).join(' · ')}
                                                         </p>
                                                     </div>
                                                 </div>

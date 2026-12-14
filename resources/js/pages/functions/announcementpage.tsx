@@ -535,11 +535,9 @@ export default function AnnouncementPage({
                                                         <p className="text-base font-bold text-slate-900">
                                                             {formatDate(announcement.event_date!)}
                                                         </p>
-                                                        {announcement.event_end_date && announcement.event_end_date !== announcement.event_date && (
-                                                            <p className="mt-1 text-sm font-medium text-slate-500">
-                                                                through {formatDate(announcement.event_end_date)}
-                                                            </p>
-                                                        )}
+                                                        <p className="mt-1 text-sm font-medium text-slate-500">
+                                                            Ends {formatDate(announcement.event_end_date ?? announcement.event_date!)}
+                                                        </p>
                                                         <p className="mt-1 text-sm font-medium text-slate-500">
                                                             {formatTime(announcement.start_time)}
                                                             {announcement.end_time && ` – ${formatTime(announcement.end_time)}`}

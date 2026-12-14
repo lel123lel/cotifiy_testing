@@ -163,7 +163,7 @@ export default function StaffSidebar({
                             </span>
                         </span>
                         <div className={`whitespace-nowrap transition-opacity duration-300 ${isExpanded ? 'opacity-100' : 'w-0 overflow-hidden opacity-0'}`}>
-                            <p className="text-white text-[15px] font-extrabold truncate">{userName.split(' ')[0]}</p>
+                            <p className="text-white text-[15px] font-extrabold truncate">{userName}</p>
                             <p className="text-slate-400 text-xs font-semibold truncate">{staffDepartment ?? 'No department assigned'}</p>
                         </div>
                     </Link>

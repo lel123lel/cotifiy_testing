@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import AccountLogoutButton from '../../components/AccountLogoutButton';
 import AnnouncementPage, { type Announcement } from '../functions/announcementpage';
-import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
+import { formatTime12Hour, getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
 import AdminNotificationDropdown from './AdminNotificationDropdown';
 import AdminSidebar, { useAdminSidebarOpen } from './AdminSidebar';
 
@@ -242,6 +242,8 @@ export default function admin({
                                         ) : upcomingEvents.map((event) => {
                                             const urgency = getEventUrgencyTheme(event);
                                             const eventDate = new Date(`${event.event_date}T00:00:00`);
+                                            const startTime = formatTime12Hour(event.start_time) ?? '8:00 AM';
+                                            const endTime = formatTime12Hour(event.end_time);
 
                                             return (
                                                 <button
@@ -272,7 +274,7 @@ export default function admin({
                                                         </h4>
                                                         <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
                                                             <i className="fa-regular fa-clock opacity-70"></i>
-                                                            {event.start_time || '8:00 AM'}
+                                                            {startTime}{endTime && ` – ${endTime}`}
                                                         </p>
                                                     </div>
                                                 </button>

@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
+import { formatTime12Hour, getAnnouncementUrgencyTheme, getEventUrgencyTheme, summarizeAnnouncement } from '../announcementUtils';
 import StaffSidebar from './StaffSidebar';
 import StaffNotificationDropdown from './StaffNotificationDropdown';
 
@@ -195,6 +195,8 @@ export default function StaffDashboard({
                                             </div>
                                         ) : upcomingEvents.map((event) => {
                                             const urgency = getEventUrgencyTheme(event);
+                                            const startTime = formatTime12Hour(event.start_time) ?? '8:00 AM';
+                                            const endTime = formatTime12Hour(event.end_time);
                                             
                                             return (
                                             <Link
@@ -228,7 +230,7 @@ export default function StaffDashboard({
                                                     </h4>
                                                     <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mb-1">
                                                         <i className="fa-regular fa-clock opacity-70"></i>
-                                                        {event.start_time || '8:00 AM'}
+                                                        {startTime}{endTime && ` – ${endTime}`}
                                                     </p>
                                                 </div>
                                                 </Link>
